@@ -11,10 +11,10 @@
 This repository contains the practical laboratories developed as part of the **AI-Driven Cybersecurity** course at the Holon Institute of Technology (HIT).
 
 The work focuses on:
-* **Threat Intelligence & Detection Engineering:** Mapping real-world cyber espionage campaigns to MITRE ATT&CK and building rule-based SOC detectors.
-* **ML-Based Anomaly Detection:** Comparing unsupervised models (Isolation Forest vs. Autoencoders with behavioral embeddings) on authentication logs.
-* **Streaming SOC & Governance:** Evaluating Explainable AI (XAI), Responsible AI (RAI) guardrails, Meta-AI oversight, and bottleneck dynamics in high-load pipelines.
-* **Agentic AI for Security:** Designing read-only, tool-enabled LLM agents with strict input validation and grounded responses.
+- **Threat Intelligence & Detection Engineering:** Mapping real-world cyber espionage campaigns to MITRE ATT&CK and building rule-based SOC detectors.
+- **ML-Based Anomaly Detection:** Comparing unsupervised models (Isolation Forest vs. Autoencoders with behavioral embeddings) on authentication logs.
+- **Streaming SOC & Governance:** Evaluating Explainable AI (XAI), Responsible AI (RAI) guardrails, Meta-AI oversight, and bottleneck dynamics in high-load pipelines.
+- **Agentic AI for Security:** Designing read-only, tool-enabled LLM agents with strict input validation, policy guardrails, and grounded responses.
 
 The learning path progresses from foundational **rule-based detection and CTI**, through **machine learning and streaming SOC observability**, to **tool-augmented LLM security assistants**.
 
@@ -30,17 +30,18 @@ The learning path progresses from foundational **rule-based detection and CTI**,
 | **Lab 2a** | 🧠 **Agentic SOC & Human Oversight** | Traced end-to-end security alerts across asynchronous **Redpanda/Kafka** topics (`raw.logs`, `morpheus.alerts`, `audit.rai`, `agent.meta_ai`) to evaluate XAI explanations, RAI risk-threshold guardrails, and human decision authority. |
 | **Lab 2b** | ⚡ **High-Load Streaming SOC Pipeline** | Benchmarked the Morpheus Lite streaming pipeline under `normal` and `burst` workloads, analyzing throughput, queue waiting vs. processing latency, alert backlog drainage, and architectural bottlenecks. |
 | **Lab 3** | 🤖 **LLM Agents & Tool Usage** | Built a read-only Chainlit & AG2 security agent (`login_audit_agent`) equipped with custom Python tools (`summarize_user_logins`, `summarize_logins_by_status`) to query synthetic authentication logs, enforce input validation, and assess output groundedness via Meta-AI reflection. |
+| **Lab 4** | 🛡️ **Scoped Multi-Agent LLM Workflow (Expense Helper)** | Designed an **Option A (Input Gate)** workflow with **Streamlit**, **PydanticAI**, and **Groq** pairing a `Defender` classifier (`AGENT_SCOPE`, structured Pydantic `Decision`, deterministic `p_in_scope >= 0.80` router) with an `Expense agent` and read-only tools (`get_category_spending`, `get_budget_summary`), achieving **0.0% FAR**, **25.0% FRR**, and **87.5% accuracy** across 8 unique evaluation tests. |
 
 ---
 
 ## 🛠️ Tech Stack & Frameworks
 
-* **Languages & Data:** Python, Pandas, NumPy, JSONL, STIX 2.1
-* **AI & Agent Frameworks:** AG2 (AutoGen), Ollama, Groq API
-* **Machine Learning:** Scikit-learn (Isolation Forest), PyTorch / Deep Autoencoders & Embeddings
-* **Streaming & Infrastructure:** Docker, Docker Compose, Redpanda (Kafka-compatible), `uv`
-* **User Interfaces:** Streamlit, Chainlit
-* **Security Frameworks:** MITRE ATT&CK
+- **Languages & Data:** Python, Pandas, NumPy, JSONL, STIX 2.1
+- **AI & Agent Frameworks:** AG2 (AutoGen), PydanticAI, Ollama, Groq API
+- **Machine Learning:** Scikit-learn (Isolation Forest), PyTorch / Deep Autoencoders & Embeddings
+- **Streaming & Infrastructure:** Docker, Docker Compose, Redpanda (Kafka-compatible), `uv`
+- **User Interfaces:** Streamlit, Chainlit
+- **Security Frameworks:** MITRE ATT&CK
 
 ---
 
@@ -49,7 +50,8 @@ The learning path progresses from foundational **rule-based detection and CTI**,
     ├── Labs/
     │   ├── Lab1/           # CTI report analysis, ATT&CK mapping & SOC playbooks (Lab 1 & 1a)
     │   ├── Lab2/           # Anomaly detection, Morpheus Lite & high-load analysis (Lab 2, 2a & 2b)
-    │   └── Lab3/           # Chainlit + AG2 login_audit_agent implementation & reflection
+    │   ├── Lab3/           # Chainlit + AG2 login_audit_agent implementation & reflection
+    │   └── Lab4/           # Streamlit + PydanticAI Expense Helper, AGENT.md & evidence/
     └── README.md           # Course portfolio overview
 
 ---
