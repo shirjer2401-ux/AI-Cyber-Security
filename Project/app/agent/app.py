@@ -253,7 +253,7 @@ def analyze_cti(text: str, mode: str) -> dict:
     comparison between the modes has to show what the model really wrote.
 
     Returns final_report (for display), raw_report (before validation), tool_log, validation (of the
-    displayed report), raw_validation and repairs.
+    displayed report), raw_validation, repairs and repair_error.
     """
     raw_report, tool_log, messages = _run_agent_loop(text, mode)
     raw_validation = validate_report(raw_report, text)
@@ -288,6 +288,7 @@ def analyze_cti(text: str, mode: str) -> dict:
         "validation": validation,
         "raw_validation": raw_validation,
         "repairs": repairs,
+        "repair_error": repair_error,
     }
 
 

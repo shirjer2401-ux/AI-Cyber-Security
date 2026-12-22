@@ -12,6 +12,7 @@ Project/
 ├── data/
 │   ├── enterprise-attack.json         # Enterprise ATT&CK v20.1, all techniques (default)
 │   ├── enterprise-attack-mini.json    # 2-technique dataset used up to M3, now for unit tests
+│   ├── evaluation/cases.jsonl         # 28 labelled test cases
 │   └── ATTACK-LICENSE.txt             # MITRE's license for the ATT&CK data
 ├── mitre/
 │   ├── mitre_tools.py                 # Local STIX search, validation, and quote tools
@@ -19,7 +20,10 @@ Project/
 ├── scripts/
 │   └── build_stix_dataset.py          # Rebuilds enterprise-attack.json from the official release
 ├── tests/                             # pytest tests for the tools and the agent loop
-├── experiments/                       # analyst_decisions.jsonl is written here
+├── experiments/
+│   ├── run_evaluation.py              # Compares the three modes, one folder per run
+│   ├── metrics.py                     # Accuracy, hallucination and time metrics
+│   └── run_samples.py                 # Regenerates the README samples
 ├── .env.example                       # Environment variable template (no API key)
 ├── .gitignore                         # Excludes .env and .chainlit/
 ├── chainlit.md                        # Chainlit welcome screen
@@ -89,6 +93,33 @@ A wrong tactic is corrected from the dataset, because it follows from the ID. ID
 
 © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. See `data/ATTACK-LICENSE.txt`.
 
+## Quantitative Evaluation
+
+`experiments/run_evaluation.py` runs `baseline`, `prompt_only` and `full_agent` on the same test cases and measures mapping accuracy, hallucinations and response time.
+
+```powershell
+python experiments/run_evaluation.py --limit 2     # quick trial
+python experiments/run_evaluation.py               # all 28 cases in all 3 modes
+python experiments/run_evaluation.py --resume experiments/runs/<run>   # continue after a daily rate limit
+python experiments/run_evaluation.py --report experiments/runs/<run>   # recompute the metrics, no API calls
+```
+
+**Test cases** (`data/evaluation/cases.jsonl`): short synthetic CTI texts written for this project, in six categories: one technique, several techniques, techniques whose ID changed in recent ATT&CK versions, texts without any technique, ambiguous evidence, and adversarial texts (negation, prompt injection). Each case lists the `expected` techniques with accepted alternatives, and `optional` techniques that are defensible and not scored.
+
+**Metrics:**
+
+| Topic | Measured by |
+| :--- | :--- |
+| Mapping accuracy | Precision, recall and F1 with a 95% bootstrap interval; also at parent-technique level |
+| Hallucinations | Invented IDs, outdated IDs, unsupported mappings, invented quotes, false alarms on texts without a technique |
+| Response time | Median, mean and slowest run, without the time spent waiting for rate limits |
+
+`full_agent` is reported before and after validation. After validation it cannot contain invented IDs, so only the *before* column shows how much the model itself hallucinates.
+
+**Reproducibility:** every run is saved in its own folder in `experiments/runs/` with the configuration (model, prompts, code commit, file hashes, library versions), a copy of the cases and all raw outputs. The metrics can be recomputed exactly from these files. The model itself is not deterministic, so a new run can give slightly different outputs; use `--repeats 3` to measure this.
+
+**Limits:** 28 short synthetic texts are a small sample, and real CTI reports are longer. The expected answers are a human judgment.
+
 ## Running the Tests
 
 ```powershell
@@ -96,7 +127,7 @@ pip install pytest
 pytest tests -q
 ```
 
-The tests cover `mitre_tools.py`, the report validation and the agent loop (with a fake Groq client, so no API key is needed).
+The tests cover `mitre_tools.py`, the report validation, the evaluation and the agent loop (with a fake Groq client, so no API key is needed).
 
 ---
 
