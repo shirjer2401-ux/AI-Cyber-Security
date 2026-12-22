@@ -1,4 +1,4 @@
-# CTI-to-MITRE ATT&CK Mapping Agent (M3 Prototype)
+# CTI-to-MITRE ATT&CK Mapping Agent
 
 A grounded CTI-to-MITRE ATT&CK mapping prototype built with **Chainlit** and **Groq API** (`openai/gpt-oss-120b`). The agent extracts concrete adversary behaviors from raw CTI snippets, verifies candidate techniques against a local STIX dataset using tool calling, attaches exact verbatim quotes, and avoids hallucinating techniques that are absent from the local dataset.
 
@@ -10,9 +10,14 @@ Project/
 │   └── agent/
 │       └── app.py                     # Chainlit UI + Groq tool-calling agent loop
 ├── data/
-│   └── enterprise-attack-mini.json    # Minimal local STIX dataset (T1110, T1046)
+│   ├── enterprise-attack.json         # Enterprise ATT&CK v20.1, all techniques (default)
+│   ├── enterprise-attack-mini.json    # 2-technique dataset used up to M3, now for unit tests
+│   └── ATTACK-LICENSE.txt             # MITRE's license for the ATT&CK data
 ├── mitre/
-│   └── mitre_tools.py                 # Local STIX search, validation, and quote tools
+│   ├── mitre_tools.py                 # Local STIX search, validation, and quote tools
+│   └── report_validator.py            # Mandatory validation of every report
+├── scripts/
+│   └── build_stix_dataset.py          # Rebuilds enterprise-attack.json from the official release
 ├── tests/                             # pytest tests for the tools and the agent loop
 ├── experiments/                       # analyst_decisions.jsonl is written here
 ├── .env.example                       # Environment variable template (no API key)
@@ -56,17 +61,33 @@ After every analysis the analyst sees the tools that were called (collapsible st
 
 In `full_agent` mode the report contains a triage table with: Observed Behavior | Technique ID | Technique Name | Tactic | Evidence Quote | Justification | Logs/Telemetry to Inspect. Weak or contradictory evidence must be stated in the Justification column.
 
-## Evidence Check
+## Mandatory Automatic Validation
 
-Every quote in the report is verified programmatically against the pasted CTI text (`check_report_quotes`). Quotes that are not found verbatim are listed in a warning under the report, so the analyst does not have to trust the model's citation.
+Every report is validated in code (`mitre/report_validator.py`) before it is displayed. A mapping is confirmed only if:
 
-## STIX Dataset: Version and Coverage Limits
+1. the row has exactly one technique ID, and it is an active technique in the local dataset;
+2. the technique name belongs to that ID;
+3. the evidence is a verbatim quote (at least 3 words) from the pasted CTI text.
 
-- File: `data/enterprise-attack-mini.json` (STIX 2.1 bundle `bundle--lab1a-mitre-attack-mini`, objects last modified 2026-07-11). The same details are printed when the app starts and by `python mitre/mitre_tools.py` (`get_stix_metadata`).
-- It is a reduced dataset with **only 2 techniques: T1110 (Brute Force) and T1046 (Network Service Discovery)**. It has no sub-techniques.
-- A real ATT&CK technique that is missing here (for example `T1059.001`) is reported as **"not in local dataset"**, not as an invalid or invented ID. When only a sub-technique is missing, `validate_technique_id` still returns `valid = false` but also names the parent technique if it exists locally (for example `T1110.001` -> parent `T1110`).
-- Because of this, recall is limited by the dataset, not only by the model, and "invalid ID" in the baseline comparison must be read as "not in the local file". The evaluation should separate IDs that do not exist in real ATT&CK from IDs that exist in ATT&CK but not in the mini file.
-- The keyword search splits queries into words, ranks results and uses a small alias list (for example "port scan" -> service discovery). It only searches the local file, so a behavior with no matching technique returns an empty list.
+| Mode | What happens when a check fails |
+| :--- | :--- |
+| `full_agent` | The problems are sent back to the model for one correction. Mappings that still fail are **removed from the table** and listed with the reason under the report. |
+| `prompt_only`, `baseline` | The report is validated and the problems are listed, but it is shown **unfiltered**, because the comparison has to show what the model really wrote. |
+
+A wrong tactic is corrected from the dataset, because it follows from the ID. IDs mentioned outside the confirmed rows are marked as unverified.
+
+**Limits:** the validation cannot decide whether a quote really supports the technique. That remains the analyst's decision. For measuring hallucinations use `raw_report` / `raw_validation` from `analyze_cti`, which hold the output before correction and filtering.
+
+## STIX Dataset: Version and Coverage
+
+- File: `data/enterprise-attack.json`, built from the official MITRE release **Enterprise ATT&CK v20.1** (STIX 2.1). It has all **706 active techniques and sub-techniques**.
+- It is reproducible: `python scripts/build_stix_dataset.py` downloads the pinned release, checks its SHA-256 and writes the same file again. Only the fields the agent needs are kept, and citation markers are removed from the descriptions.
+- The file also lists 161 revoked or deprecated techniques, without descriptions. `validate_technique_id` rejects them but names the current replacement when there is one (for example `T1562.001` -> `T1685`). This separates an **outdated** ID from an **invented** one.
+- Recent ATT&CK releases replaced the tactic *Defense Evasion* with *Stealth* and *Defense Impairment*. The old name still works in `get_tactic_techniques`.
+- The keyword search ranks results by word rarity (BM25), prefers matches in the technique name and uses a small alias list (for example "port scan" -> network service discovery). It is lexical, so unusual wording can miss the right technique.
+- Only the Enterprise matrix is included, not Mobile or ICS.
+
+© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. See `data/ATTACK-LICENSE.txt`.
 
 ## Running the Tests
 
@@ -75,11 +96,13 @@ pip install pytest
 pytest tests -q
 ```
 
-The tests cover `mitre_tools.py` and the agent loop (with a fake Groq client, so no API key is needed).
+The tests cover `mitre_tools.py`, the report validation and the agent loop (with a fake Groq client, so no API key is needed).
 
 ---
 
 ## Sample Inputs and Outputs (M3 Verification)
+
+> These samples were recorded in M3 with the 2-technique dataset, so `T1059.001` appears as not in the dataset. They have not been regenerated with the full dataset yet (`python experiments/run_samples.py`).
 
 ### 1. Grounded Mapping & Hallucination Prevention (`full_agent`)
 

@@ -59,13 +59,48 @@ def test_baseline_mode_makes_no_tool_calls(app_module, monkeypatch):
     assert report == "T1110.001" and tool_log == []
 
 
-def test_quote_check_note(app_module):
-    text = "The attacker performed multiple failed SSH login attempts against the server."
-    good = app_module.quote_check_note('"The attacker performed multiple failed SSH login attempts"', text)
-    bad = app_module.quote_check_note('"The attacker deleted every log file on the host"', text)
-    assert "all 1 quotes" in good
-    assert "WARNING" in bad and "deleted every log file" in bad
-    assert app_module.quote_check_note("no quotes here", text) == ""
+CTI = "The attacker performed multiple failed SSH login attempts against the server."
+HEADER = "| Behavior | Technique ID | Technique Name | Tactic | Evidence Quote |\n|---|---|---|---|---|\n"
+GOOD = HEADER + '| login | T1110 | Brute Force | Credential Access | "multiple failed SSH login attempts" |'
+BAD = GOOD + '\n| scan | T1046 | Network Service Discovery | Discovery | "scanned all ports of the server" |'
+
+
+def test_failed_report_is_repaired_by_the_model(app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "Groq", _fake_groq([_response(content=BAD), _response(content=GOOD)]))
+    result = app_module.analyze_cti(CTI, "full_agent")
+    assert result["repairs"] == 1 and result["validation"]["passed"]
+    assert result["raw_report"] == BAD and not result["raw_validation"]["passed"]
+    assert "sent back to the model" in result["final_report"]
+
+
+def test_mapping_that_still_fails_after_repair_is_removed(app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "Groq", _fake_groq([_response(content=BAD), _response(content=BAD)]))
+    result = app_module.analyze_cti(CTI, "full_agent")
+    table = result["final_report"].split("### Automatic validation")[0]
+    assert "T1110" in table and "T1046" not in table
+    assert "1 mapping(s) confirmed, 1 rejected" in result["final_report"]
+
+
+def test_repair_failure_still_shows_a_filtered_report(app_module, monkeypatch):
+    # Only one response is queued, so the repair request raises an error
+    monkeypatch.setattr(app_module, "Groq", _fake_groq([_response(content=BAD)]))
+    result = app_module.analyze_cti(CTI, "full_agent")
+    assert "T1046" not in result["final_report"].split("### Automatic validation")[0]
+    assert "could not be asked" in result["final_report"]
+
+
+def test_repair_that_loses_confirmed_mappings_is_ignored(app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "Groq", _fake_groq([_response(content=BAD), _response(content="Sorry.")]))
+    result = app_module.analyze_cti(CTI, "full_agent")
+    assert [r["id"] for r in result["validation"]["confirmed"]] == ["T1110"]
+
+
+@pytest.mark.parametrize("mode", ["baseline", "prompt_only"])
+def test_comparison_modes_are_validated_but_not_filtered_or_repaired(app_module, monkeypatch, mode):
+    monkeypatch.setattr(app_module, "Groq", _fake_groq([_response(content=BAD)]))
+    result = app_module.analyze_cti(CTI, mode)
+    assert result["final_report"].startswith(BAD) and result["repairs"] == 0
+    assert "shown unfiltered" in result["final_report"] and "scanned all ports" in result["final_report"]
 
 
 def test_decision_is_logged_as_jsonl(app_module, monkeypatch, tmp_path):

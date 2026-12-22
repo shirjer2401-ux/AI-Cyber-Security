@@ -42,12 +42,15 @@ def run_all(app) -> str:
     for title, text, modes in SAMPLES:
         lines.append(f"## {title}\n\n**Input:**\n> {text}\n")
         for mode in modes:
-            report, tool_log = app.run_cti_agent(text, mode)
+            result = app.analyze_cti(text, mode)
+            tool_log = result["tool_log"]
             lines.append(f"### Mode: `{mode}`\n")
             if tool_log:
                 lines.append("Tools called: " + ", ".join(f"`{c['tool']}({c['args']})`" for c in tool_log) + "\n")
-            note = app.quote_check_note(report, text) if mode != "baseline" else ""
-            lines.append(report + note + "\n")
+            lines.append(result["final_report"] + "\n")
+            if result["repairs"]:
+                lines.append("<details><summary>Raw model output before validation</summary>\n\n"
+                             + result["raw_report"] + "\n\n</details>\n")
     return "\n".join(lines)
 
 
