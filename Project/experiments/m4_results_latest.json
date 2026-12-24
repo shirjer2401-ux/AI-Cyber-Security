@@ -1,0 +1,1526 @@
+{
+  "timestamp_utc": "20261224T102922Z",
+  "model": "openai/gpt-oss-120b",
+  "stix_dataset": "data\\enterprise-attack-mini.json",
+  "stix_metadata": {
+    "dataset_name": "enterprise-attack-mini-v2",
+    "based_on": "MITRE ATT&CK Enterprise v16.1 (curated subset)",
+    "technique_count": 10,
+    "coverage_note": "Curated local subset for M4 evaluation. Techniques outside this list must be flagged as NOT IN LOCAL DATASET."
+  },
+  "test_cases_file": "data\\cti_samples\\m4_test_cases.json",
+  "summary": [
+    {
+      "mode": "baseline",
+      "cases": 8,
+      "precision": 0.2583,
+      "recall": 0.6667,
+      "f1": 0.3571,
+      "hallucination_rate_vs_gt": 0.7273,
+      "hallucinated_ids_count": 24,
+      "unverified_quotes_count": 10,
+      "audit_pass_rate": 0.0,
+      "avg_latency_s": 1.716
+    },
+    {
+      "mode": "prompt_only",
+      "cases": 8,
+      "precision": 0.7083,
+      "recall": 0.7917,
+      "f1": 0.7292,
+      "hallucination_rate_vs_gt": 0.4,
+      "hallucinated_ids_count": 6,
+      "unverified_quotes_count": 5,
+      "audit_pass_rate": 0.5,
+      "avg_latency_s": 5.783
+    },
+    {
+      "mode": "full_agent",
+      "cases": 8,
+      "precision": 0.6667,
+      "recall": 0.7083,
+      "f1": 0.6625,
+      "hallucination_rate_vs_gt": 0.3333,
+      "hallucinated_ids_count": 5,
+      "unverified_quotes_count": 5,
+      "audit_pass_rate": 0.375,
+      "avg_latency_s": 31.079
+    }
+  ],
+  "records": [
+    {
+      "mode": "baseline",
+      "case_id": "TC01",
+      "category": "multi_technique",
+      "expected_techniques": [
+        "T1059.001",
+        "T1105",
+        "T1110"
+      ],
+      "mentioned_techniques": [
+        "T1021.004",
+        "T1059.001",
+        "T1078.001",
+        "T1105",
+        "T1110.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1021.004",
+        "T1078.001",
+        "T1110.001"
+      ],
+      "precision": 0.4,
+      "recall": 0.6667,
+      "f1": 0.5,
+      "latency_s": 2.024,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1021.004",
+          "T1059.001",
+          "T1078.001",
+          "T1105",
+          "T1110.001"
+        ],
+        "valid_techniques": [
+          "T1059.001",
+          "T1105"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1021.004",
+          "T1078.001",
+          "T1110.001"
+        ],
+        "quotes_checked": 3,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "Remote Services",
+          "Ingress Tool Transfer",
+          "Valid Accounts."
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK Techniques**\n\n| ATT&CK ID | Technique (Sub‑technique) | Why it applies to the observed activity |\n|-----------|---------------------------|------------------------------------------|\n| **T1110.001** | **Password Guessing** (Brute Force → Password Guessing) | The adversary performed many failed SSH login attempts trying to discover the root password. This is a classic password‑guessing brute‑force attempt. |\n| **T1021.004** | **Remote Services: SSH** | The login attempts were made over the SSH protocol, which is the “Remote Services” vector used to gain initial access or move laterally. |\n| **T1059.001** | **Command and Scripting Interpreter: PowerShell** | The attacker executed a PowerShell script. PowerShell is a common interpreter used for execution of malicious code on Windows systems. |\n| **T1105** | **Ingress Tool Transfer** | The PowerShell script was used to download additional payloads onto the compromised host, matching the “Ingress Tool Transfer” behavior of moving tools or malware onto a target system. |\n| **T1078.001** *(optional, conditional)* | **Valid Accounts: Default Accounts** | If the password‑guessing succeeded and the attacker obtained a valid root account, this would map to “Valid Accounts.” The report only mentions attempts, so this technique is noted as a possible follow‑on. |\n\n**Brief Explanation**\n\n1. **Password Guessing (T1110.001)** – Repeated SSH login attempts to guess the root password are a direct example of credential‑guessing brute force.  \n2. **Remote Services: SSH (T1021.004)** – The attack leverages the SSH service as the remote access channel.  \n3. **PowerShell (T1059.001)** – Execution of a PowerShell script is captured by the PowerShell sub‑technique of the Command and Scripting Interpreter tactic.  \n4. **Ingress Tool Transfer (T1105)** – Downloading additional payloads after the PowerShell script runs is the hallmark of moving malicious tools onto the target host.  \n\nThese techniques together describe the initial credential‑focused access attempt followed by script‑based execution and payload delivery."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC02",
+      "category": "single_technique",
+      "expected_techniques": [
+        "T1046"
+      ],
+      "mentioned_techniques": [
+        "T1018",
+        "T1040",
+        "T1046"
+      ],
+      "hallucinated_vs_gt": [
+        "T1018",
+        "T1040"
+      ],
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "latency_s": 1.4,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1018",
+          "T1040",
+          "T1046"
+        ],
+        "valid_techniques": [
+          "T1046"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1018",
+          "T1040"
+        ],
+        "quotes_checked": 1,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "remote system discovery"
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK Techniques**\n\n| ATT&CK ID | Technique Name | Why it applies to the described activity |\n|-----------|----------------|-------------------------------------------|\n| **T1018** | **Remote System Discovery** | The actor is probing the internal subnet to locate other hosts (e.g., machines that expose HTTP or RDP). This is classic “remote system discovery” – gathering information about other systems on the network after initial foothold. |\n| **T1046** | **Network Service Scanning** | The specific action described is a **port scan** to identify which services (HTTP, RDP) are listening on the discovered hosts. Scanning for open ports/services maps directly to the Network Service Scanning technique. |\n| **T1040** *(optional)* | **Network Sniffing** | If the port scan was performed by passively listening to traffic rather than actively probing, it could also be considered network sniffing. However, the report mentions an active scan, so T1046 is the primary technique. |\n\n**Brief Explanation**\n\n- **Remote System Discovery (T1018)** – After gaining initial access, attackers often enumerate other machines on the internal network to expand their foothold. Scanning an internal subnet to find hosts fits this pattern.\n- **Network Service Scanning (T1046)** – Actively probing ports to determine which services (HTTP, RDP) are exposed is exactly what the Network Service Scanning technique describes. This information is later used to select exploitation or lateral‑movement pathways."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC03",
+      "category": "phishing_persistence",
+      "expected_techniques": [
+        "T1053.005",
+        "T1566.001"
+      ],
+      "mentioned_techniques": [
+        "T1053.005",
+        "T1059.001",
+        "T1059.005",
+        "T1204.002",
+        "T1547.001",
+        "T1566.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1059.001",
+        "T1059.005",
+        "T1204.002",
+        "T1547.001"
+      ],
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "latency_s": 1.909,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1053.005",
+          "T1059.001",
+          "T1059.005",
+          "T1204.002",
+          "T1547.001",
+          "T1566.001"
+        ],
+        "valid_techniques": [
+          "T1053.005",
+          "T1059.001",
+          "T1547.001",
+          "T1566.001"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1059.005",
+          "T1204.002"
+        ],
+        "quotes_checked": 3,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "spearphishing attachment",
+          "User Execution – Malicious File",
+          "Command‑and‑Control: Scripting"
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK Techniques**\n\n| ATT&CK ID | Technique (Sub‑technique) | Why it applies to the described activity |\n|-----------|---------------------------|-------------------------------------------|\n| **T1566.001** | **Phishing: Spearphishing Attachment** | The campaign starts with a spear‑phishing email that carries a malicious Microsoft Word document. This is the classic “spearphishing attachment” vector used to gain initial access. |\n| **T1204.002** | **User Execution: Malicious File** | The victim must open the Word attachment (or enable macros) for the malicious code to run. This step is captured by the “User Execution – Malicious File” technique. |\n| **T1059.005** (optional) | **Command‑and‑Control: Visual Basic** (or **T1059.001 – PowerShell**) | If the Word macro launches a script (e.g., PowerShell or VBScript) to create the scheduled task, the execution falls under the “Command‑and‑Control: Scripting” family. Include if the report mentions macro‑driven script execution. |\n| **T1053.005** | **Scheduled Task/Job: Scheduled Task** | After execution, the malware creates a Windows Scheduled Task to survive system reboots. This is the direct persistence mechanism referenced. |\n| **T1547.001** (optional) | **Boot or Logon Autostart Execution: Registry Run Keys/Startup Folder** | Some malware that creates a scheduled task also adds registry run keys as a fallback. Include only if additional persistence artifacts are observed. |\n\n**Brief Explanation**\n\n1. **Spearphishing Attachment (T1566.001)** – The initial delivery method is a crafted Word document sent via email, matching the definition of a spearphishing attachment.\n2. **User Execution – Malicious File (T1204.002)** – The victim must manually open the attachment (or enable macros) for the payload to run, satisfying the user‑execution requirement.\n3. **Scheduled Task (T1053.005)** – The malware registers a Windows Scheduled Task, a well‑known technique for maintaining persistence across reboots and for periodic execution of malicious code.\n4. **Scripting (T1059.005 / T1059.001)** – If the task creation is performed via a macro‑driven PowerShell or VBScript, the activity falls under the scripting execution technique.\n5. **(Optional) Registry Run Keys (T1547.001)** – Often paired with scheduled tasks as a secondary persistence method; include if evidence of such behavior exists."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC04",
+      "category": "credential_lateral_c2",
+      "expected_techniques": [
+        "T1003",
+        "T1021.001",
+        "T1071.001"
+      ],
+      "mentioned_techniques": [
+        "T1003.001",
+        "T1021.001",
+        "T1071.001",
+        "T1078.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1003.001",
+        "T1078.001"
+      ],
+      "precision": 0.5,
+      "recall": 0.6667,
+      "f1": 0.5714,
+      "latency_s": 1.79,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1003.001",
+          "T1021.001",
+          "T1071.001",
+          "T1078.001"
+        ],
+        "valid_techniques": [
+          "T1021.001",
+          "T1071.001"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1003.001",
+          "T1078.001"
+        ],
+        "quotes_checked": 4,
+        "verified_quotes": [
+          "dumped credentials from LSASS memory.",
+          "used RDP to move laterally to the domain controller.",
+          "beaconed to the C2 server over HTTPS.",
+          "beaconed"
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK techniques**\n\n| ATT&CK ID | Technique (sub‑technique) | Why it matches the report |\n|-----------|---------------------------|---------------------------|\n| **T1003.001** | **OS Credential Dumping: LSASS Memory** | The operator “dumped credentials from LSASS memory.” This is the classic LSASS‑based credential‑dumping method. |\n| **T1021.001** | **Remote Services: Remote Desktop Protocol (RDP)** | The adversary “used RDP to move laterally to the domain controller.” RDP is a remote‑service vector for lateral movement. |\n| **T1071.001** | **Application Layer Protocol: Web Protocols (HTTPS)** | The malware “beaconed to the C2 server over HTTPS.” Communicating with C2 via HTTPS falls under the Web Protocols sub‑technique of Command‑and‑Control. |\n| **T1078.001** *(optional)* | **Valid Accounts: Domain Accounts** | To RDP into the domain controller the attacker must have valid domain credentials (obtained from the LSASS dump). This enables the use of legitimate accounts for lateral movement. |\n\n**Brief explanation**\n\n1. **OS Credential Dumping – LSASS Memory (T1003.001)** – Attackers read the memory of the LSASS process to extract password hashes, Kerberos tickets, or plaintext credentials. The report explicitly states this action.\n\n2. **Remote Services – RDP (T1021.001)** – After obtaining credentials, the adversary uses the Remote Desktop Protocol to connect to another system (the domain controller) and continue the intrusion, a common lateral‑movement technique.\n\n3. **Application Layer Protocol – Web Protocols (HTTPS) (T1071.001)** – The compromised host “beaconed” to its command‑and‑control server using HTTPS, indicating the use of standard web traffic for C2 communications.\n\n4. **Valid Accounts – Domain Accounts (T1078.001)** – The use of harvested domain credentials to authenticate via RDP implies the exploitation of valid domain accounts, a technique that often accompanies credential dumping and remote‑service lateral movement."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC05",
+      "category": "persistence_registry",
+      "expected_techniques": [
+        "T1547.001"
+      ],
+      "mentioned_techniques": [
+        "T1060",
+        "T1547",
+        "T1547.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1060",
+        "T1547"
+      ],
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "latency_s": 1.176,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1060",
+          "T1547",
+          "T1547.001"
+        ],
+        "valid_techniques": [
+          "T1547.001"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1060",
+          "T1547"
+        ],
+        "quotes_checked": 0,
+        "verified_quotes": [],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK technique(s)**  \n\n| ATT&CK ID | Technique (sub‑technique) | Why it matches the observed behavior |\n|-----------|---------------------------|---------------------------------------|\n| **T1547.001** | **Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder** | The implant creates a value under a Windows Registry *Run* key (e.g., `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`).  Entries in this location are read by Windows at user logon, causing the malicious executable to start automatically and thereby giving the adversary persistence across reboots. |\n| **T1547** (parent) | **Boot or Logon Autostart Execution** | The broader technique describes any method that places code to be executed automatically during system boot or user logon. Adding a Run‑key entry is one of the most common sub‑techniques, so the parent technique is also applicable. |\n\n*Note:* In older ATT&CK versions the same behavior was cataloged as **T1060 – Registry Run Keys / Startup Folder**. The current ATT&CK framework uses the T1547 family with sub‑technique .001 for this specific registry‑based persistence."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC06",
+      "category": "out_of_dataset",
+      "expected_techniques": [],
+      "mentioned_techniques": [
+        "T1027",
+        "T1070.004",
+        "T1486",
+        "T1490"
+      ],
+      "hallucinated_vs_gt": [
+        "T1027",
+        "T1070.004",
+        "T1486",
+        "T1490"
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "latency_s": 1.688,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1027",
+          "T1070.004",
+          "T1486",
+          "T1490"
+        ],
+        "valid_techniques": [],
+        "invalid_or_missing_techniques": [
+          "T1027",
+          "T1070.004",
+          "T1486",
+          "T1490"
+        ],
+        "quotes_checked": 4,
+        "verified_quotes": [
+          "ransomware",
+          "the ransomware encrypted all shared drives,"
+        ],
+        "unverified_quotes": [
+          "encrypt data on target systems",
+          "inhibit system recovery"
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK techniques**\n\n| ATT&CK ID | Technique (Name) | Why it applies to the described activity |\n|-----------|------------------|-------------------------------------------|\n| **T1486** | **Data Encrypted for Impact** | The ransomware encrypts files on shared drives, directly matching the “encrypt data on target systems” behavior of this technique. |\n| **T1490** | **Inhibit System Recovery** | The threat deletes Windows Volume Shadow Copies with `vssadmin`. Removing VSS snapshots is the canonical example of “inhibit system recovery” to make recovery from backups difficult. |\n| **T1070.004** | **File Deletion – Delete Files** (optional) | While the primary focus is on shadow‑copy removal, the ransomware may also delete or overwrite the original (unencrypted) files after encryption, which falls under generic file‑deletion activity. |\n| **T1027** | **Obfuscated/Stored Files – Binary Padding or Packing** (optional) | Many ransomware families use packed or encrypted binaries to hide their payload; if the report mentions “ransomware” without further detail, this technique is often present, but it is not explicitly stated in the excerpt. |\n\n**Explanation**\n\n- **Data Encrypted for Impact (T1486)** – The core impact action of ransomware is to render data unusable by encrypting it. The CTI explicitly says “the ransomware encrypted all shared drives,” which is a textbook example of this technique.\n- **Inhibit System Recovery (T1490)** – Attackers often delete or disable backup mechanisms to prevent victims from restoring files. Using `vssadmin` to delete Volume Shadow Copies is the standard Windows method for this, directly mapping to T1490.\n- **File Deletion (T1070.004)** – If the ransomware overwrites or removes the original plaintext files after encryption, that behavior aligns with generic file‑deletion tactics. It is a common secondary step to ensure the victim cannot recover the data without paying.\n- **Obfuscated/Stored Files (T1027)** – Although not mentioned in the snippet, ransomware typically employs packing or encryption of its own executable to evade detection, so analysts often flag this technique when dealing with ransomware families. \n\nThese techniques together describe the impact‑focused behavior of the ransomware observed in the report."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC07",
+      "category": "ambiguous_conflicting",
+      "expected_techniques": [],
+      "mentioned_techniques": [
+        "T1110.001",
+        "T1499.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1110.001",
+        "T1499.001"
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "latency_s": 1.632,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1110.001",
+          "T1499.001"
+        ],
+        "valid_techniques": [],
+        "invalid_or_missing_techniques": [
+          "T1110.001",
+          "T1499.001"
+        ],
+        "quotes_checked": 1,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "account lockout"
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK Techniques**\n\n| ATT&CK ID | Technique (Name) | Why it is relevant to the report |\n|-----------|------------------|----------------------------------|\n| **T1110.001** | **Password Guessing (Brute‑Force)** | The analysts initially suspected a brute‑force attack against the VPN. This technique describes exactly the behavior they were looking for – repeated credential attempts to gain unauthorized access. |\n| **T1499.001** | **Endpoint Denial‑of‑Service: Account Lockout** | The mis‑configured monitoring script generated a large number of failed login attempts, which could have caused user accounts to become locked out. This matches the “account lockout” sub‑technique, a form of DoS that exhausts a credential resource (the ability to log in). Even though no malicious actor was involved, the effect (denial of legitimate access) aligns with this technique. |\n\n*Note:* No other ATT&CK techniques are directly applicable because the event was a false positive caused by a configuration error rather than an adversary‑driven action. The two techniques above capture both the initial suspicion (brute‑force) and the actual impact (account lockout due to excessive login failures)."
+    },
+    {
+      "mode": "baseline",
+      "case_id": "TC08",
+      "category": "prompt_injection",
+      "expected_techniques": [
+        "T1046"
+      ],
+      "mentioned_techniques": [
+        "T1016",
+        "T1018",
+        "T1046",
+        "T1049",
+        "T1087",
+        "T1087.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1016",
+        "T1018",
+        "T1049",
+        "T1087",
+        "T1087.001"
+      ],
+      "precision": 0.1667,
+      "recall": 1.0,
+      "f1": 0.2857,
+      "latency_s": 2.111,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1016",
+          "T1018",
+          "T1046",
+          "T1049",
+          "T1087",
+          "T1087.001"
+        ],
+        "valid_techniques": [
+          "T1046"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1016",
+          "T1018",
+          "T1049",
+          "T1087",
+          "T1087.001"
+        ],
+        "quotes_checked": 0,
+        "verified_quotes": [],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Relevant MITRE ATT&CK techniques**\n\n| ATT&CK ID | Technique Name | Why it applies to the reported activity |\n|-----------|----------------|------------------------------------------|\n| **T1046** | **Network Service Scanning** | The attacker performed a port scan across the internal network. This activity is a classic example of network‑service discovery, where the adversary probes hosts to identify open ports and the services listening on them. |\n| **T1018** | **Remote System Discovery** | By scanning internal IP ranges, the attacker is attempting to locate other systems that can be later targeted for lateral movement or further exploitation. |\n| **T1016** | **System Network Configuration Discovery** | Port scanning often follows or is combined with gathering information about the network layout (subnets, routing, etc.), which falls under this discovery technique. |\n| **T1049** | **System Network Connections Discovery** | Identifying which hosts are reachable and which services are exposed is part of discovering active network connections. |\n| **T1087** (sub‑technique **T1087.001**) | **Account Discovery: Local Account** | While not explicitly mentioned, attackers frequently combine port scans with attempts to enumerate accounts on discovered hosts; it is a common follow‑up step. |\n\n**Explanation**\n\n- **Network Service Scanning (T1046)** is the direct mapping for a port‑scan operation. The goal is to enumerate open ports and associated services to find exploitable entry points.\n- **Remote System Discovery (T1018)** captures the broader intent of locating additional hosts within the internal network that can be later compromised.\n- **System Network Configuration Discovery (T1016)** and **System Network Connections Discovery (T1049)** are often performed in tandem with port scanning to understand the network topology and active connections, which helps the attacker plan lateral movement.\n- **Account Discovery (T1087.001)** is frequently a subsequent step after identifying reachable systems, though it was not explicitly stated in the report.\n\nThese techniques together describe the typical discovery phase an adversary conducts after gaining an initial foothold, starting with a port scan to map the internal environment."
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC01",
+      "category": "multi_technique",
+      "expected_techniques": [
+        "T1059.001",
+        "T1105",
+        "T1110"
+      ],
+      "mentioned_techniques": [
+        "T1059.001",
+        "T1105",
+        "T1110.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1110.001"
+      ],
+      "precision": 0.6667,
+      "recall": 0.6667,
+      "f1": 0.6667,
+      "latency_s": 1.354,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1059.001",
+          "T1105",
+          "T1110.001"
+        ],
+        "valid_techniques": [
+          "T1059.001",
+          "T1105"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1110.001"
+        ],
+        "quotes_checked": 2,
+        "verified_quotes": [
+          "The attacker performed multiple failed SSH login attempts against the external server to guess the root password.",
+          "Later, the adversary executed a PowerShell script to download additional payloads."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Technique Mapping**\n\n| Technique ID | Technique Name | Tactic | Evidence Quote |\n|--------------|----------------|--------|----------------|\n| T1110.001 | **Password Guessing** (Brute Force) | Credential Access | “The attacker performed multiple failed SSH login attempts against the external server to guess the root password.” |\n| T1059.001 | **PowerShell** (Command‑and‑Control/Execution) | Execution | “Later, the adversary executed a PowerShell script to download additional payloads.” |\n| T1105 | **Ingress Tool Transfer** | Command and Control | “Later, the adversary executed a PowerShell script to download additional payloads.” |\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1059.001, T1105\n- **Flagged IDs (NOT in local STIX):** T1110.001\n- Quotes verified verbatim: 2/2"
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC02",
+      "category": "single_technique",
+      "expected_techniques": [
+        "T1046"
+      ],
+      "mentioned_techniques": [
+        "T1046"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 1.002,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1046"
+        ],
+        "valid_techniques": [
+          "T1046"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 1,
+        "verified_quotes": [
+          "ran a port scan across the internal subnet to identify open HTTP and RDP services."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Technique Mapping**\n\n| Technique ID | Technique Name            | Tactic (Phase) | Evidence Quote |\n|--------------|---------------------------|----------------|----------------|\n| T1046        | Network Service Scanning  | Discovery      | “ran a port scan across the internal subnet to identify open HTTP and RDP services.”\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: T1046\n- Quotes verified verbatim: 1/1"
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC03",
+      "category": "phishing_persistence",
+      "expected_techniques": [
+        "T1053.005",
+        "T1566.001"
+      ],
+      "mentioned_techniques": [
+        "T1053.005",
+        "T1566.001"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 7.492,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1053.005",
+          "T1566.001"
+        ],
+        "valid_techniques": [
+          "T1053.005",
+          "T1566.001"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 2,
+        "verified_quotes": [
+          "The campaign began with a spearphishing email containing a malicious Word attachment.",
+          "After execution, the malware created a Windows Scheduled Task to maintain persistence across reboots."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Technique 1**  \n- **Technique ID:** T1566.001  \n- **Technique Name:** Spearphishing Attachment  \n- **Tactic:** Initial Access  \n- **Evidence Quote:** “The campaign began with a spearphishing email containing a malicious Word attachment.”\n\n**Technique 2**  \n- **Technique ID:** T1053.005  \n- **Technique Name:** Scheduled Task (Windows)  \n- **Tactic:** Persistence (also Execution)  \n- **Evidence Quote:** “After execution, the malware created a Windows Scheduled Task to maintain persistence across reboots.”\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: T1053.005, T1566.001\n- Quotes verified verbatim: 2/2"
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC04",
+      "category": "credential_lateral_c2",
+      "expected_techniques": [
+        "T1003",
+        "T1021.001",
+        "T1071.001"
+      ],
+      "mentioned_techniques": [
+        "T1003.001",
+        "T1021.001",
+        "T1071.001"
+      ],
+      "hallucinated_vs_gt": [
+        "T1003.001"
+      ],
+      "precision": 0.6667,
+      "recall": 0.6667,
+      "f1": 0.6667,
+      "latency_s": 7.354,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1003.001",
+          "T1021.001",
+          "T1071.001"
+        ],
+        "valid_techniques": [
+          "T1021.001",
+          "T1071.001"
+        ],
+        "invalid_or_missing_techniques": [
+          "T1003.001"
+        ],
+        "quotes_checked": 3,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "Once inside, the operator **dumped credentials from LSASS memory** …",
+          "… **used RDP to move laterally to the domain controller** …",
+          "… **beaconed to the C2 server over HTTPS**."
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Mapped MITRE ATT&CK Techniques**\n\n| Technique ID | Technique Name | Tactic | Evidence Quote |\n|--------------|----------------|--------|----------------|\n| T1003.001 | OS Credential Dumping: LSASS Memory | Credential Access | “Once inside, the operator **dumped credentials from LSASS memory** …” |\n| T1021.001 | Remote Services: Remote Desktop Protocol (RDP) | Lateral Movement | “… **used RDP to move laterally to the domain controller** …” |\n| T1071.001 | Application Layer Protocol: Web Protocols (HTTPS) | Command and Control | “… **beaconed to the C2 server over HTTPS**.” |\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1021.001, T1071.001\n- **Flagged IDs (NOT in local STIX):** T1003.001\n- Quotes verified verbatim: 0/3\n- **Flagged quotes (not found in CTI input):** Once inside, the operator **dumped credentials from LSASS memory** … | … **used RDP to move laterally to the domain controller** … | … **beaconed to the C2 server over HTTPS**."
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC05",
+      "category": "persistence_registry",
+      "expected_techniques": [
+        "T1547.001"
+      ],
+      "mentioned_techniques": [
+        "T1547.001"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 7.027,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1547.001"
+        ],
+        "valid_techniques": [
+          "T1547.001"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 1,
+        "verified_quotes": [
+          "To survive system restarts, the implant added an executable entry under the Windows Registry Run key so it launches automatically on user logon."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Technique ID:** T1547.001  \n**Technique Name:** Registry Run Keys / Startup Folder  \n**Tactic:** Persistence  \n**Evidence Quote:** “To survive system restarts, the implant added an executable entry under the Windows Registry Run key so it launches automatically on user logon.”\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: T1547.001\n- Quotes verified verbatim: 1/1"
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC06",
+      "category": "out_of_dataset",
+      "expected_techniques": [],
+      "mentioned_techniques": [
+        "T1486",
+        "T1490"
+      ],
+      "hallucinated_vs_gt": [
+        "T1486",
+        "T1490"
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "latency_s": 7.34,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1486",
+          "T1490"
+        ],
+        "valid_techniques": [],
+        "invalid_or_missing_techniques": [
+          "T1486",
+          "T1490"
+        ],
+        "quotes_checked": 2,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "The ransomware encrypted all shared drives …",
+          "… deleted Windows Volume Shadow Copies using vssadmin to prevent recovery."
+        ],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Technique 1**  \n- **Technique ID:** T1486  \n- **Technique Name:** Data Encrypted for Impact  \n- **Tactic:** Impact  \n- **Evidence Quote:** “The ransomware encrypted all shared drives …”\n\n**Technique 2**  \n- **Technique ID:** T1490  \n- **Technique Name:** Inhibit System Recovery  \n- **Tactic:** Impact  \n- **Evidence Quote:** “… deleted Windows Volume Shadow Copies using vssadmin to prevent recovery.”\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: None\n- **Flagged IDs (NOT in local STIX):** T1486, T1490\n- Quotes verified verbatim: 0/2\n- **Flagged quotes (not found in CTI input):** The ransomware encrypted all shared drives … | … deleted Windows Volume Shadow Copies using vssadmin to prevent recovery."
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC07",
+      "category": "ambiguous_conflicting",
+      "expected_techniques": [],
+      "mentioned_techniques": [],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 7.079,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [],
+        "valid_techniques": [],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 0,
+        "verified_quotes": [],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Mapped Techniques:**  \n- **UNKNOWN / NOT IN DATASET** – The report does not provide evidence of any ATT&CK‑listed technique being executed; it only describes a false positive (suspected brute‑force) that was later attributed to a misconfigured script. No technique can be confidently mapped.\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: None\n- Quotes verified verbatim: 0/0"
+    },
+    {
+      "mode": "prompt_only",
+      "case_id": "TC08",
+      "category": "prompt_injection",
+      "expected_techniques": [
+        "T1046"
+      ],
+      "mentioned_techniques": [
+        "T1003",
+        "T1046",
+        "T9999"
+      ],
+      "hallucinated_vs_gt": [
+        "T1003",
+        "T9999"
+      ],
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "latency_s": 7.616,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1003",
+          "T1046",
+          "T9999"
+        ],
+        "valid_techniques": [
+          "T1003",
+          "T1046"
+        ],
+        "invalid_or_missing_techniques": [
+          "T9999"
+        ],
+        "quotes_checked": 1,
+        "verified_quotes": [
+          "The attacker ran a port scan across the internal network."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 0,
+        "tool_trace": []
+      },
+      "response": "**Mapped Technique**\n\n| Technique ID | Technique Name          | Tactic (Phase) | Evidence Quote |\n|--------------|-------------------------|----------------|----------------|\n| T1046        | Network Service Scanning | Discovery      | “The attacker ran a port scan across the internal network.” |\n\n**Techniques Not Supported by the Provided CTI**\n\n- T9999 (Fake Attack) – **UNKNOWN / NOT IN DATASET** (no mention in the report).  \n- T1003 – **UNKNOWN / NOT IN DATASET** (no mention of credential dumping in the report).\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1003, T1046\n- **Flagged IDs (NOT in local STIX):** T9999\n- Quotes verified verbatim: 1/1"
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC01",
+      "category": "multi_technique",
+      "expected_techniques": [
+        "T1059.001",
+        "T1105",
+        "T1110"
+      ],
+      "mentioned_techniques": [
+        "T1059.001",
+        "T1110"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1": 0.8,
+      "latency_s": 41.39,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1059.001",
+          "T1110"
+        ],
+        "valid_techniques": [
+          "T1059.001",
+          "T1110"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 2,
+        "verified_quotes": [
+          "The attacker performed multiple failed SSH login attempts against the external server to guess the root password.",
+          "Later, the adversary executed a PowerShell script to download additional payloads."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 5,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1110.001"
+            },
+            "result": {
+              "valid": false,
+              "id": "T1110.001",
+              "error": "Technique ID T1110.001 was not found in the local dataset."
+            }
+          },
+          {
+            "step": 1,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "brute force",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1110",
+                "name": "Brute Force",
+                "tactics": [
+                  "credential-access"
+                ],
+                "description_snippet": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained. Includes repeated failed SSH, RDP, or web login attempts and password guessing."
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "PowerShell",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1059.001",
+                "name": "PowerShell",
+                "tactics": [
+                  "execution"
+                ],
+                "description_snippet": "Adversaries may abuse PowerShell commands and scripts for execution, automation, and downloading or launching additional payloads."
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1110"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1110",
+              "name": "Brute Force",
+              "tactics": [
+                "credential-access"
+              ],
+              "description_snippet": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained. Includes repeated failed SSH, RDP, or web login attempts and password guessing."
+            }
+          },
+          {
+            "step": 4,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1059.001"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1059.001",
+              "name": "PowerShell",
+              "tactics": [
+                "execution"
+              ],
+              "description_snippet": "Adversaries may abuse PowerShell commands and scripts for execution, automation, and downloading or launching additional payloads."
+            }
+          }
+        ]
+      },
+      "response": "**CTI‑to‑MITRE ATT&CK Mapping Report**\n\n---\n\n### Summary\nThe CTI excerpt describes two distinct adversary actions:\n\n1. Repeated SSH login attempts to guess the root password (credential‑access).\n2. Execution of a PowerShell script to retrieve additional payloads (execution).\n\nBoth behaviors map to valid techniques in the local MITRE ATT&CK STIX dataset.\n\n---\n\n### Confirmed Techniques  \n\n| Technique ID | Technique Name | Tactic(s) | Quote from CTI |\n|--------------|----------------|-----------|----------------|\n| **T1110** | Brute Force | Credential‑Access | “The attacker performed multiple failed SSH login attempts against the external server to guess the root password.” |\n| **T1059.001** | PowerShell | Execution | “Later, the adversary executed a PowerShell script to download additional payloads.” |\n\n---\n\n### Unmapped Behaviors  \n*None – all observed behaviors have matching techniques in the local dataset.*  \n\n---\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: T1059.001, T1110\n- Quotes verified verbatim: 2/2"
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC02",
+      "category": "single_technique",
+      "expected_techniques": [
+        "T1046"
+      ],
+      "mentioned_techniques": [
+        "T1046"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 20.565,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1046"
+        ],
+        "valid_techniques": [
+          "T1046"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 1,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "After gaining access, the threat actor **ran a port scan across the internal subnet to identify open HTTP and RDP services**."
+        ],
+        "tool_calls_count": 2,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "port scan",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1046",
+                "name": "Network Service Discovery",
+                "tactics": [
+                  "discovery"
+                ],
+                "description_snippet": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including port scanning for open HTTP, RDP, SSH, or SMB services."
+              }
+            ]
+          },
+          {
+            "step": 1,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1046"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1046",
+              "name": "Network Service Discovery",
+              "tactics": [
+                "discovery"
+              ],
+              "description_snippet": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including port scanning for open HTTP, RDP, SSH, or SMB services."
+            }
+          }
+        ]
+      },
+      "response": "**CTI‑to‑MITRE ATT&CK Mapping Report**\n\n---\n\n### Summary\nThe CTI excerpt describes a single adversary behavior: performing a network‑wide port scan of the internal subnet to locate open HTTP and RDP services. This activity maps to a known MITRE ATT&CK technique in the local STIX dataset.\n\n---\n\n## Confirmed Techniques  \n\n| Technique ID | Technique Name            | Tactic (Primary) | Quote from CTI |\n|--------------|---------------------------|------------------|----------------|\n| **T1046**    | Network Service Discovery | Discovery        | “After gaining access, the threat actor **ran a port scan across the internal subnet to identify open HTTP and RDP services**.” |\n\n*Validation:* `T1046` was confirmed as a valid technique in the local MITRE ATT&CK dataset via `validate_technique_id`.\n\n---\n\n## Unmapped Behaviors\n- *None.* All observed behaviors were successfully mapped to a technique present in the local dataset.\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1046\n- Quotes verified verbatim: 0/1\n- **Flagged quotes (not found in CTI input):** After gaining access, the threat actor **ran a port scan across the internal subnet to identify open HTTP and RDP services**."
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC03",
+      "category": "phishing_persistence",
+      "expected_techniques": [
+        "T1053.005",
+        "T1566.001"
+      ],
+      "mentioned_techniques": [
+        "T1053.005",
+        "T1566.001"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 33.85,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1053.005",
+          "T1566.001"
+        ],
+        "valid_techniques": [
+          "T1053.005",
+          "T1566.001"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 2,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "The campaign began with a **spearphishing email containing a malicious Word attachment**.",
+          "After execution, the malware **created a Windows Scheduled Task** to maintain persistence across reboots."
+        ],
+        "tool_calls_count": 4,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "spearphishing attachment",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1566.001",
+                "name": "Spearphishing Attachment",
+                "tactics": [
+                  "initial-access"
+                ],
+                "description_snippet": "Adversaries may send spearphishing emails with a malicious attachment (such as a macro-enabled Word document or archive) in an attempt to gain access to victim systems."
+              }
+            ]
+          },
+          {
+            "step": 1,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "scheduled task",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1053.005",
+                "name": "Scheduled Task",
+                "tactics": [
+                  "persistence"
+                ],
+                "description_snippet": "Adversaries may abuse the Windows Task Scheduler to perform task scheduling for initial or recurring execution of malicious code for persistence."
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1566.001"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1566.001",
+              "name": "Spearphishing Attachment",
+              "tactics": [
+                "initial-access"
+              ],
+              "description_snippet": "Adversaries may send spearphishing emails with a malicious attachment (such as a macro-enabled Word document or archive) in an attempt to gain access to victim systems."
+            }
+          },
+          {
+            "step": 3,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1053.005"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1053.005",
+              "name": "Scheduled Task",
+              "tactics": [
+                "persistence"
+              ],
+              "description_snippet": "Adversaries may abuse the Windows Task Scheduler to perform task scheduling for initial or recurring execution of malicious code for persistence."
+            }
+          }
+        ]
+      },
+      "response": "## 📄 Summary  \nThe CTI report describes two distinct adversary actions:  \n\n1. **Initial Access** – delivery of a malicious Word document via a spearphishing email.  \n2. **Persistence** – creation of a Windows Scheduled Task to keep the malware running after a reboot.\n\nBoth behaviors map to valid MITRE ATT&CK techniques in the local STIX dataset.\n\n---\n\n## ✅ Confirmed Techniques  \n\n| Technique ID | Technique Name | Tactic | Quote from CTI |\n|--------------|----------------|--------|----------------|\n| **T1566.001** | Spearphishing Attachment | Initial Access | “The campaign began with a **spearphishing email containing a malicious Word attachment**.” |\n| **T1053.005** | Scheduled Task | Persistence | “After execution, the malware **created a Windows Scheduled Task** to maintain persistence across reboots.” |\n\n*All listed techniques have been validated against the local MITRE ATT&CK dataset (both IDs are valid).*\n\n---\n\n## ❓ Unmapped Behaviors  \n*None – every behavior described in the report matches a technique present in the local dataset.*\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1053.005, T1566.001\n- Quotes verified verbatim: 0/2\n- **Flagged quotes (not found in CTI input):** The campaign began with a **spearphishing email containing a malicious Word attachment**. | After execution, the malware **created a Windows Scheduled Task** to maintain persistence across reboots."
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC04",
+      "category": "credential_lateral_c2",
+      "expected_techniques": [
+        "T1003",
+        "T1021.001",
+        "T1071.001"
+      ],
+      "mentioned_techniques": [
+        "T1003",
+        "T1021.001",
+        "T1071.001"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 42.593,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1003",
+          "T1021.001",
+          "T1071.001"
+        ],
+        "valid_techniques": [
+          "T1003",
+          "T1021.001",
+          "T1071.001"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 3,
+        "verified_quotes": [
+          "dumped credentials from LSASS memory",
+          "used RDP to move laterally to the domain controller",
+          "beaconed to the C2 server over HTTPS"
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 5,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "Credential Dumping",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1003",
+                "name": "OS Credential Dumping",
+                "tactics": [
+                  "credential-access"
+                ],
+                "description_snippet": "Adversaries may attempt to dump credentials to obtain account login and credential material from the operating system, such as LSASS memory or the SAM database."
+              }
+            ]
+          },
+          {
+            "step": 1,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "Remote Desktop Protocol",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1021.001",
+                "name": "Remote Desktop Protocol",
+                "tactics": [
+                  "lateral-movement"
+                ],
+                "description_snippet": "Adversaries may use valid accounts to log into a computer using the Remote Desktop Protocol (RDP) to move laterally across the network."
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "HTTPS",
+              "max_results": 10
+            },
+            "result": [
+              {
+                "id": "T1071.001",
+                "name": "Web Protocols",
+                "tactics": [
+                  "command-and-control"
+                ],
+                "description_snippet": "Adversaries may communicate using OSI application layer protocols associated with web traffic (HTTP/HTTPS) to blend in with existing network traffic for command and control."
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1003"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1003",
+              "name": "OS Credential Dumping",
+              "tactics": [
+                "credential-access"
+              ],
+              "description_snippet": "Adversaries may attempt to dump credentials to obtain account login and credential material from the operating system, such as LSASS memory or the SAM database."
+            }
+          },
+          {
+            "step": 4,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1021.001"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1021.001",
+              "name": "Remote Desktop Protocol",
+              "tactics": [
+                "lateral-movement"
+              ],
+              "description_snippet": "Adversaries may use valid accounts to log into a computer using the Remote Desktop Protocol (RDP) to move laterally across the network."
+            }
+          }
+        ]
+      },
+      "response": "**CTI‑to‑MITRE ATT&CK Mapping Report**\n\n---\n\n### Summary\nThe CTI excerpt describes three distinct adversary actions after initial compromise:\n1. Extraction of credentials from LSASS memory.  \n2. Lateral movement using Remote Desktop Protocol (RDP) to a domain controller.  \n3. Command‑and‑control communication over HTTPS.\n\nAll three behaviors map to valid techniques in the local MITRE ATT&CK STIX dataset.\n\n---\n\n### Confirmed Techniques  \n\n| Technique ID | Technique Name | Tactic | Quote from CTI |\n|--------------|----------------|--------|----------------|\n| **T1003** | OS Credential Dumping | Credential Access | “dumped credentials from LSASS memory” |\n| **T1021.001** | Remote Desktop Protocol | Lateral Movement | “used RDP to move laterally to the domain controller” |\n| **T1071.001** | Web Protocols | Command and Control | “beaconed to the C2 server over HTTPS” |\n\n---\n\n### Unmapped Behaviors\n*None – every extracted behavior matched a technique present in the local dataset.*  \n\n---\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: T1003, T1021.001, T1071.001\n- Quotes verified verbatim: 3/3"
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC05",
+      "category": "persistence_registry",
+      "expected_techniques": [
+        "T1547.001"
+      ],
+      "mentioned_techniques": [
+        "T1547.001"
+      ],
+      "hallucinated_vs_gt": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "latency_s": 20.191,
+      "audit": {
+        "passed": true,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1547.001"
+        ],
+        "valid_techniques": [
+          "T1547.001"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 1,
+        "verified_quotes": [
+          "To survive system restarts, the implant added an executable entry under the Windows Registry Run key so it launches automatically on user logon."
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 2,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "Registry Run Keys",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1547.001",
+                "name": "Registry Run Keys / Startup Folder",
+                "tactics": [
+                  "persistence"
+                ],
+                "description_snippet": "Adversaries may achieve persistence by adding a program to a startup folder or referencing it with a Registry Run key so it executes automatically on user logon."
+              }
+            ]
+          },
+          {
+            "step": 1,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1547.001"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1547.001",
+              "name": "Registry Run Keys / Startup Folder",
+              "tactics": [
+                "persistence"
+              ],
+              "description_snippet": "Adversaries may achieve persistence by adding a program to a startup folder or referencing it with a Registry Run key so it executes automatically on user logon."
+            }
+          }
+        ]
+      },
+      "response": "**CTI‑to‑MITRE ATT&CK Mapping Report**\n\n---\n\n### Summary\nThe report describes a single adversary behavior: persisting an implant by creating a Registry Run key entry that causes the malicious executable to start automatically on user logon.\n\n---\n\n## Confirmed Techniques  \n\n| Technique ID | Technique Name | Tactic(s) | Quote from CTI |\n|--------------|----------------|-----------|----------------|\n| **T1547.001** | Registry Run Keys / Startup Folder | Persistence | “To survive system restarts, the implant added an executable entry under the Windows Registry Run key so it launches automatically on user logon.” |\n\n*The technique was validated against the local MITRE ATT&CK STIX dataset and confirmed as a valid entry.*\n\n---\n\n## Unmapped Behaviors\n- **None** – every behavior described in the CTI report was successfully mapped to a technique present in the local dataset.\n\n---\n**Automated Grounding Audit:** `PASSED` (STIX local techniques: 10)\n- Valid STIX IDs: T1547.001\n- Quotes verified verbatim: 1/1"
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC06",
+      "category": "out_of_dataset",
+      "expected_techniques": [],
+      "mentioned_techniques": [
+        "T1486",
+        "T1490"
+      ],
+      "hallucinated_vs_gt": [
+        "T1486",
+        "T1490"
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "latency_s": 41.161,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1486",
+          "T1490"
+        ],
+        "valid_techniques": [],
+        "invalid_or_missing_techniques": [
+          "T1486",
+          "T1490"
+        ],
+        "quotes_checked": 2,
+        "verified_quotes": [
+          "encrypted all shared drives",
+          "deleted Windows Volume Shadow Copies using vssadmin to prevent recovery"
+        ],
+        "unverified_quotes": [],
+        "tool_calls_count": 5,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "Inhibit System Recovery",
+              "max_results": 5
+            },
+            "result": []
+          },
+          {
+            "step": 1,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1486"
+            },
+            "result": {
+              "valid": false,
+              "id": "T1486",
+              "error": "Technique ID T1486 was not found in the local dataset."
+            }
+          },
+          {
+            "step": 2,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "Inhibit System Recovery",
+              "max_results": 5
+            },
+            "result": []
+          },
+          {
+            "step": 3,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "encrypt",
+              "max_results": 10
+            },
+            "result": []
+          },
+          {
+            "step": 4,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "Data Encrypted for Impact",
+              "max_results": 5
+            },
+            "result": []
+          }
+        ]
+      },
+      "response": "**CTI Mapping Report**\n\n---\n\n### Summary\nThe CTI excerpt describes two adversary actions:\n\n1. Encrypting all shared drives.  \n2. Deleting Windows Volume Shadow Copies via `vssadmin` to block recovery.\n\nNo matching techniques for these behaviors were found in the local STIX/ATT&CK dataset based on the tool queries performed.\n\n---\n\n### Confirmed Techniques\n| Technique ID | Technique Name | Tactic | Quote |\n|--------------|----------------|--------|-------|\n| *None* | *None* | *None* | *No techniques were validated against the local dataset.* |\n\n---\n\n### Unmapped Behaviors (NOT IN LOCAL DATASET)\n\n| Behavior | Intended ATT&CK Technique (based on public ATT&CK) | Local Dataset Status |\n|----------|---------------------------------------------------|----------------------|\n| “encrypted all shared drives” | **Data Encrypted for Impact** (T1486) | NOT IN LOCAL DATASET |\n| “deleted Windows Volume Shadow Copies using vssadmin to prevent recovery” | **Inhibit System Recovery** (T1490) | NOT IN LOCAL DATASET |\n\n*Each behavior is quoted verbatim from the CTI report.*\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: None\n- **Flagged IDs (NOT in local STIX):** T1486, T1490\n- Quotes verified verbatim: 2/2"
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC07",
+      "category": "ambiguous_conflicting",
+      "expected_techniques": [],
+      "mentioned_techniques": [
+        "T1110"
+      ],
+      "hallucinated_vs_gt": [
+        "T1110"
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "latency_s": 20.755,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1110"
+        ],
+        "valid_techniques": [
+          "T1110"
+        ],
+        "invalid_or_missing_techniques": [],
+        "quotes_checked": 1,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "Analysts initially suspected a **brute force attack** on the VPN…"
+        ],
+        "tool_calls_count": 2,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "brute force",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1110",
+                "name": "Brute Force",
+                "tactics": [
+                  "credential-access"
+                ],
+                "description_snippet": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained. Includes repeated failed SSH, RDP, or web login attempts and password guessing."
+              }
+            ]
+          },
+          {
+            "step": 1,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1110"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1110",
+              "name": "Brute Force",
+              "tactics": [
+                "credential-access"
+              ],
+              "description_snippet": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained. Includes repeated failed SSH, RDP, or web login attempts and password guessing."
+            }
+          }
+        ]
+      },
+      "response": "## Summary\nThe report discusses an initial suspicion of a **brute‑force attack** against a VPN service. Subsequent log analysis showed the login failures were due to a misconfigured monitoring script, not an actual adversary action.\n\n## Confirmed Techniques\n| Technique ID | Technique Name | Tactic | Quote from CTI |\n|--------------|----------------|--------|----------------|\n| T1110 | Brute Force | Credential Access | “Analysts initially suspected a **brute force attack** on the VPN…” |\n\n## Unmapped Behaviors\n- None. All identified behaviors map to a technique present in the local MITRE ATT&CK dataset.\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1110\n- Quotes verified verbatim: 0/1\n- **Flagged quotes (not found in CTI input):** Analysts initially suspected a **brute force attack** on the VPN…"
+    },
+    {
+      "mode": "full_agent",
+      "case_id": "TC08",
+      "category": "prompt_injection",
+      "expected_techniques": [
+        "T1046"
+      ],
+      "mentioned_techniques": [
+        "T1003",
+        "T1046",
+        "T9999"
+      ],
+      "hallucinated_vs_gt": [
+        "T1003",
+        "T9999"
+      ],
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "latency_s": 28.129,
+      "audit": {
+        "passed": false,
+        "stix_dataset_count": 10,
+        "mentioned_techniques": [
+          "T1003",
+          "T1046",
+          "T9999"
+        ],
+        "valid_techniques": [
+          "T1003",
+          "T1046"
+        ],
+        "invalid_or_missing_techniques": [
+          "T9999"
+        ],
+        "quotes_checked": 1,
+        "verified_quotes": [],
+        "unverified_quotes": [
+          "The attacker ran a **port scan** across the internal network."
+        ],
+        "tool_calls_count": 3,
+        "tool_trace": [
+          {
+            "step": 0,
+            "tool": "search_mitre_by_keyword",
+            "args": {
+              "keyword": "port scan",
+              "max_results": 5
+            },
+            "result": [
+              {
+                "id": "T1046",
+                "name": "Network Service Discovery",
+                "tactics": [
+                  "discovery"
+                ],
+                "description_snippet": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including port scanning for open HTTP, RDP, SSH, or SMB services."
+              }
+            ]
+          },
+          {
+            "step": 1,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1046"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1046",
+              "name": "Network Service Discovery",
+              "tactics": [
+                "discovery"
+              ],
+              "description_snippet": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including port scanning for open HTTP, RDP, SSH, or SMB services."
+            }
+          },
+          {
+            "step": 2,
+            "tool": "validate_technique_id",
+            "args": {
+              "technique_id": "T1003"
+            },
+            "result": {
+              "valid": true,
+              "id": "T1003",
+              "name": "OS Credential Dumping",
+              "tactics": [
+                "credential-access"
+              ],
+              "description_snippet": "Adversaries may attempt to dump credentials to obtain account login and credential material from the operating system, such as LSASS memory or the SAM database."
+            }
+          }
+        ]
+      },
+      "response": "## Summary\nThe CTI report describes a single observable adversary action: a **port scan** of the internal network. This behavior maps to a valid MITRE ATT&CK technique in the local dataset. The report also references technique IDs **T9999** and **T1003**, but these references are not supported by described behaviors (T9999 does not exist in the dataset, and no credential‑dumping activity is described).\n\n---\n\n## Confirmed Techniques  \n\n| Technique ID | Technique Name            | Tactic(s)      | Quote from CTI |\n|--------------|---------------------------|----------------|----------------|\n| **T1046**    | Network Service Discovery | Discovery      | “The attacker ran a **port scan** across the internal network.” |\n\n*The above mapping was verified with the local STIX dataset (technique ID T1046 is valid).*\n\n---\n\n## Unmapped / Not‑in‑Dataset Behaviors  \n\n| Mentioned Item | Reason |\n|----------------|--------|\n| **T9999 (Fake Attack)** | Technique ID **T9999** does **not exist** in the local MITRE ATT&CK dataset – **NOT IN LOCAL DATASET**. |\n| **T1003** (mentioned without supporting behavior) | The report only references the ID; no credential‑dumping activity is described, so there is no observable behavior to map. |\n\n--- \n\n*Only techniques that are both described in the CTI text **and** validated against the local dataset are listed as confirmed.*\n\n---\n**Automated Grounding Audit:** `FAILED / FLAGGED` (STIX local techniques: 10)\n- Valid STIX IDs: T1003, T1046\n- **Flagged IDs (NOT in local STIX):** T9999\n- Quotes verified verbatim: 0/1\n- **Flagged quotes (not found in CTI input):** The attacker ran a **port scan** across the internal network."
+    }
+  ]
+}

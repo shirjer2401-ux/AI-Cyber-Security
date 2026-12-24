@@ -1,0 +1,4 @@
+mode,cases,precision,recall,f1,hallucination_rate_vs_gt,hallucinated_ids_count,unverified_quotes_count,audit_pass_rate,avg_latency_s
+baseline,8,0.2583,0.6667,0.3571,0.7273,24,10,0.0,1.716
+prompt_only,8,0.7083,0.7917,0.7292,0.4,6,5,0.5,5.783
+full_agent,8,0.6667,0.7083,0.6625,0.3333,5,5,0.375,31.079
