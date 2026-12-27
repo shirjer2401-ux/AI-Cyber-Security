@@ -1,8 +1,10 @@
 import os
 import sys
 import json
+import traceback
 from pathlib import Path
 from dotenv import load_dotenv
+import groq
 from groq import Groq
 import chainlit as cl
 
@@ -18,13 +20,15 @@ from mitre.mitre_tools import (
     get_tactic_techniques,
     verify_quote_in_text,
 )
-from mitre.validator import format_validation_banner, validate_response
+from mitre.validator import format_validation_banner, load_stix_techniques, validate_response
 
 # Load environment variables from .env in Project root
 load_dotenv(PROJECT_ROOT / ".env")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-MODEL_NAME = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+MODEL_NAME = os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b"
 STIX_DATASET_PATH = PROJECT_ROOT / "data" / "enterprise-attack-mini.json"
+# About 2,000 tokens. full_agent resends the report on every step, and Groq allows 8,000 tokens per minute.
+MAX_INPUT_CHARS = 8000
 
 # Map tool names to actual Python functions
 AVAILABLE_TOOLS = {
@@ -117,10 +121,53 @@ def get_system_prompt(mode: str) -> str:
     )
 
 
-def run_cti_agent_with_audit(text: str, mode: str) -> tuple[str, dict]:
-    """Runs the CTI analysis loop and performs mandatory post-processing validation."""
+def check_before_run(text: str) -> None:
+    """Stops problems we can detect ourselves, before spending API requests on them."""
     if not GROQ_API_KEY:
         raise ValueError("GROQ_API_KEY is missing. Please check your .env file in Project/ root.")
+    if not text.strip():
+        raise ValueError("The report is empty. Paste the text of a CTI report.")
+    if len(text) > MAX_INPUT_CHARS:
+        raise ValueError(
+            f"The report is too long: {len(text)} characters, the limit is {MAX_INPUT_CHARS}. "
+            "Send it in smaller parts."
+        )
+    try:
+        techniques = load_stix_techniques(STIX_DATASET_PATH)
+    except FileNotFoundError:
+        raise ValueError(f"The STIX dataset is missing: {STIX_DATASET_PATH.name} was not found in data/.")
+    except (ValueError, AttributeError):  # not JSON, or JSON that is not a STIX bundle
+        raise ValueError(f"The STIX dataset is damaged: {STIX_DATASET_PATH.name} could not be read.")
+    if not techniques:
+        raise ValueError(f"The STIX dataset {STIX_DATASET_PATH.name} contains no techniques.")
+
+
+def describe_error(error: Exception) -> str:
+    """Turns an exception into a short message that tells the user what to do."""
+    if isinstance(error, ValueError):  # our own messages from check_before_run
+        return str(error)
+    if isinstance(error, groq.RateLimitError):
+        wait = error.response.headers.get("retry-after")
+        when = f"Try again in {wait} seconds." if wait else "Try again later."
+        return f"The Groq request limit was reached (per minute or per day). {when}"
+    if isinstance(error, (groq.AuthenticationError, groq.PermissionDeniedError)):
+        return "Groq rejected the API key. Check GROQ_API_KEY in the .env file."
+    if isinstance(error, groq.NotFoundError):
+        return f"The model {MODEL_NAME} is not available. Check GROQ_MODEL in the .env file."
+    if isinstance(error, groq.APITimeoutError):  # must come before APIConnectionError, its parent class
+        return "Groq did not answer in time. Try again."
+    if isinstance(error, groq.APIConnectionError):
+        return "Could not connect to Groq. Check your internet connection."
+    if isinstance(error, groq.InternalServerError):
+        return "Groq has a temporary problem. Try again in a few minutes."
+    if isinstance(error, groq.APIStatusError):
+        return f"Groq could not process the request (HTTP {error.status_code}). Try again, or send a shorter report."
+    return f"Unexpected error ({type(error).__name__}). See the terminal for details."
+
+
+def run_cti_agent_with_audit(text: str, mode: str) -> tuple[str, dict]:
+    """Runs the CTI analysis loop and performs mandatory post-processing validation."""
+    check_before_run(text)
 
     client = Groq(api_key=GROQ_API_KEY)
     messages = [
@@ -175,9 +222,9 @@ def run_cti_agent_with_audit(text: str, mode: str) -> tuple[str, dict]:
             for tc in msg.tool_calls:
                 func_name = tc.function.name
                 func = AVAILABLE_TOOLS.get(func_name)
+                args = {}  # stays empty if the model sent arguments that are not valid JSON
                 if func is None:
                     result = {"error": f"Unknown tool: {func_name}"}
-                    args = {}
                 else:
                     try:
                         args = json.loads(tc.function.arguments or "{}")
@@ -242,7 +289,7 @@ async def on_chat_start():
 
     await cl.Message(
         content=(
-            "### CTI-to-MITRE ATT&CK Mapping Agent (M4 Prototype)\n"
+            "### CTI-to-MITRE ATT&CK Mapping Agent (M5)\n"
             f"{meta_text}\n\n"
             "**Current mode:** `full_agent`\n"
             "You can switch ablation modes anytime by sending:\n"
@@ -280,5 +327,6 @@ async def on_message(message: cl.Message):
         status_msg.content = f"**Mode:** `{mode}`\n\n{final_reply}"
         await status_msg.update()
     except Exception as e:
-        status_msg.content = f"**Error:** {e}"
+        traceback.print_exc()  # full technical details go to the terminal only
+        status_msg.content = f"**Error:** {describe_error(e)}"
         await status_msg.update()
