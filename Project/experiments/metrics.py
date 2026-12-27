@@ -37,6 +37,34 @@ def score_ids(predicted: List[str], case: Dict, family: bool = False) -> Dict[st
     }
 
 
+def abstained(predicted: List[str], case: Dict) -> bool:
+    """True if the report did not map the behavior whose evidence is missing or contradictory in this case.
+
+    A case without any expected technique allows no mapping at all, except the optional ones. In other cases only
+    the techniques in abstain_from (and their sub-techniques) are forbidden, so unrelated mistakes do not count here.
+    """
+    if not case["expected"]:
+        return score_ids(predicted, case)["wrong"] == 0
+    return not {_family(t) for t in predicted} & {_family(t) for t in case["abstain_from"]}
+
+
+def _abstention(rows: List[Dict], cases: Dict[str, Dict]) -> Dict[str, Optional[float]]:
+    """Abstention is only good together with a low over_abstention: a model that never maps scores 100% on the rest."""
+    def rate(kinds):
+        selected = [abstained(r["ids"], cases[r["case_id"]]) for r in rows if cases[r["case_id"]].get("evidence") in kinds]
+        return _ratio(sum(selected), len(selected)), len(selected)
+
+    answerable = [r for r in rows if cases[r["case_id"]]["expected"]]
+    (missing, _), (conflicting, _), (both, runs) = rate(["missing"]), rate(["conflicting"]), rate(["missing", "conflicting"])
+    return {
+        "missing_evidence": missing,
+        "conflicting_evidence": conflicting,
+        "all": both,
+        "runs": runs,
+        "over_abstention": _ratio(sum(not r["ids"] for r in answerable), len(answerable)),
+    }
+
+
 def _invented_quotes(report: str, cti_text: str, tool_log: List[Dict]) -> Dict[str, int]:
     """Quotes that are not in the CTI text. Quotes of an ATT&CK description from a tool are not evidence."""
     tool_text = " ".join(str(call["result"]) for call in tool_log)
@@ -127,6 +155,7 @@ def compute_metrics(records: List[Dict], cases: Dict[str, Dict]) -> Dict[str, Di
             "invented_quote_rate": _ratio(sum(r["quote_counts"]["invented"] for r in selected), quotes),
             "quotes_checked": quotes,
             "false_alarm_rate": _ratio(sum(bool(r["ids"]) for r in negative), len(negative)),
+            "abstention": _abstention(selected, cases),
             "seconds_median": statistics.median(times),
             "seconds_mean": statistics.mean(times),
             "seconds_max": max(times),
@@ -181,6 +210,14 @@ def render_summary(config: Dict, metrics: Dict[str, Dict], records: List[Dict], 
         ("Invented quotes", lambda m: _percent(m["invented_quote_rate"])),
         ("False alarms on texts without a technique", lambda m: _percent(m["false_alarm_rate"])),
     ])
+    table("Abstention when evidence is missing or contradictory", [
+        ("Correct abstention, missing evidence", lambda m: _percent(m["abstention"]["missing_evidence"])),
+        ("Correct abstention, conflicting evidence", lambda m: _percent(m["abstention"]["conflicting_evidence"])),
+        ("**Correct abstention, all**", lambda m: _percent(m["abstention"]["all"])),
+        ("Scored runs", lambda m: str(m["abstention"]["runs"])),
+        ("Over-abstention (nothing mapped although a technique is stated)",
+         lambda m: _percent(m["abstention"]["over_abstention"])),
+    ])
     table("Response time and cost", [
         ("Median seconds", lambda m: f"{m['seconds_median']:.1f}"),
         ("Mean seconds", lambda m: f"{m['seconds_mean']:.1f}"),
@@ -202,6 +239,8 @@ def render_summary(config: Dict, metrics: Dict[str, Dict], records: List[Dict], 
         "- *Valid IDs* only means that the ID exists. Whether it is the right technique is measured by precision and "
         "*Unsupported mappings*.",
         "- IDs that a report lists as rejected, unmapped or not in the dataset are not counted as reported.",
+        "- *Correct abstention*: the report did not map the behavior whose evidence is missing or contradictory. "
+        "Read it together with *Over-abstention*, because a model that never maps anything would score 100%.",
         "- *Mean F1 per case* averages the cases, and a correct 'no technique' answer scores 100%. "
         "The other F1 values pool all mappings.",
         "",
@@ -222,5 +261,7 @@ def render_summary(config: Dict, metrics: Dict[str, Dict], records: List[Dict], 
     order = {case_id: i for i, case_id in enumerate(config["case_ids"])}
     for (case_id, repeat), values in sorted(cells.items(), key=lambda kv: (order[kv[0][0]], kv[0][1])):
         expected = ", ".join(e["id"] for e in cases[case_id]["expected"]) or "none"
+        if cases[case_id].get("abstain_from"):
+            expected += " (not " + ", ".join(cases[case_id]["abstain_from"]) + ")"
         lines.append(f"| {case_id} | {repeat} | {expected} | " + " | ".join(values.get(n, "-") for n in names) + " |")
     return "\n".join(lines) + "\n"

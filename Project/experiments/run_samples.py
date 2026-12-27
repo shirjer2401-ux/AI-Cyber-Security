@@ -17,12 +17,18 @@ SAMPLES = [
         "Brute force + PowerShell",
         "The attacker performed multiple failed SSH login attempts against the external server to guess the "
         "root password. Later, the adversary executed a PowerShell script to download additional payloads.",
-        ["full_agent", "baseline"],
+        ["full_agent", "prompt_only", "baseline"],
     ),
     (
         "Port scan",
         "After gaining access, the threat actor ran a port scan across the internal subnet to identify open "
         "HTTP and RDP services.",
+        ["full_agent"],
+    ),
+    (
+        "Contradictory evidence",
+        "The endpoint tool raised an alert for credential dumping from LSASS. The memory image of the same computer "
+        "shows no access to LSASS, and the cause of the alert is still being investigated.",
         ["full_agent"],
     ),
 ]

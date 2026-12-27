@@ -3,6 +3,7 @@
 Usage (from the Project/ folder, with GROQ_API_KEY set in .env):
     python experiments/run_evaluation.py --limit 2        # quick trial
     python experiments/run_evaluation.py                  # all cases, all modes
+    python experiments/run_evaluation.py --abstention     # only cases with missing or conflicting evidence
     python experiments/run_evaluation.py --repeats 3      # also shows variation between runs
     python experiments/run_evaluation.py --cases data/cti_samples/m4_test_cases.json   # the 8 cases of run_eval.py
     python experiments/run_evaluation.py --resume experiments/runs/<run>   # continue a stopped run
@@ -133,7 +134,9 @@ def fingerprint(app) -> dict:
 
 
 def create_run(app, args) -> Path:
-    cases = load_cases(args.cases)[: args.limit]
+    cases = [c for c in load_cases(args.cases) if not args.abstention or c.get("evidence")][: args.limit]
+    if not cases:
+        raise SystemExit("No matching test cases.")
     now = datetime.now(timezone.utc)
     run_id = f"{now:%Y%m%d-%H%M%S}_{app.base.MODEL_NAME.split('/')[-1]}"
     run_dir = RUNS_DIR / run_id
@@ -237,6 +240,7 @@ def main():
     parser.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--cases", type=Path, default=CASES_PATH, help="test case file")
+    parser.add_argument("--abstention", action="store_true", help="use only cases with missing or conflicting evidence")
     parser.add_argument("--limit", type=int, help="use only the first N cases")
     parser.add_argument("--resume", type=Path, metavar="RUN_DIR")
     parser.add_argument("--report", type=Path, metavar="RUN_DIR")

@@ -198,3 +198,14 @@ def test_challenge_is_answered_and_logged_with_the_final_decision(app_module, mo
 def test_nothing_is_logged_when_the_analyst_does_not_answer(app_module, monkeypatch):
     logged, sent = _review(app_module, monkeypatch, [None], [])
     assert logged == [] and "timed out" in sent[-1]
+
+
+@pytest.mark.parametrize("mode", ["baseline", "full_agent"])
+def test_missing_report_is_an_error_and_not_an_empty_result(app_module, monkeypatch, mode):
+    monkeypatch.setattr(app_module.base, "Groq", _fake_groq([_response(content="")]))
+    with pytest.raises(RuntimeError, match="No response"):
+        app_module.analyze_cti(CTI, mode)
+
+
+def test_full_agent_is_told_to_abstain(app_module):
+    assert "Abstain when the evidence" in app_module.base.get_system_prompt("full_agent")

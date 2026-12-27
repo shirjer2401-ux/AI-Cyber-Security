@@ -39,7 +39,9 @@ TRIAGE_FORMAT = (
     "A valid ID is not enough: compare the description returned by the tools with the quote, and map the technique "
     "only if the quoted behavior matches the description. Prefer the most specific sub-technique that the text "
     "supports. If a tool says an ID is revoked, use its replacement.\n"
-    "If the evidence is weak, incomplete or contradictory, say so in the Justification column instead of guessing.\n"
+    "Abstain when the evidence for a behavior is missing or contradictory: do not add a row for it. List the behavior "
+    "under Unmapped Behaviors and state which evidence is missing or which statements disagree. Still map the other "
+    "behaviors that are clearly stated.\n"
     "Put exactly one technique ID in each row and use the official technique name. Every row is checked "
     "automatically: rows with an unknown ID, a wrong name, no justification or a quote that is not verbatim are "
     "removed. Mention technique IDs without a row only under Unmapped Behaviors."
@@ -67,6 +69,8 @@ base = _load_base()
 def _run_agent(text: str, mode: str) -> tuple[str, list[dict]]:
     """Runs the agent of app.py and returns its report without the audit banner, and the tool calls."""
     answer, audit = base.run_cti_agent_with_audit(text, mode)
+    if not audit["completed"]:  # otherwise a missing report would look like "no technique found"
+        raise RuntimeError(answer.split("\n")[0])
     if mode != "baseline":
         answer = answer.removesuffix(f"\n\n{format_validation_banner(audit)}")
     return answer, audit["tool_trace"]
