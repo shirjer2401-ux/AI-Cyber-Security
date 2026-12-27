@@ -1,5 +1,7 @@
+import argparse
 import csv
 import json
+import logging
 import sys
 import time
 from datetime import datetime, timezone
@@ -10,9 +12,20 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.agent.app import MODEL_NAME, STIX_DATASET_PATH, run_cti_agent_with_audit
-from mitre.validator import TECHNIQUE_REGEX
 
 MODES = ["baseline", "prompt_only", "full_agent"]
+
+
+class RetryCounter(logging.Handler):
+    """Counts Groq SDK automatic retries (e.g. HTTP 429), which inflate latency."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.INFO)
+        self.count = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if "Retrying request" in record.getMessage():
+            self.count += 1
 
 
 def compute_prf(predicted: set[str], expected: set[str]) -> tuple[float, float, float]:
@@ -28,6 +41,18 @@ def compute_prf(predicted: set[str], expected: set[str]) -> tuple[float, float, 
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="M4 three-mode ablation")
+    parser.add_argument(
+        "--pause", type=float, default=20.0,
+        help="Seconds to wait between cases (not counted in latency) to stay under the API rate limit.",
+    )
+    args = parser.parse_args()
+
+    retry_counter = RetryCounter()
+    groq_logger = logging.getLogger("groq._base_client")
+    groq_logger.setLevel(logging.INFO)
+    groq_logger.addHandler(retry_counter)
+
     cases_path = PROJECT_ROOT / "data" / "cti_samples" / "m4_test_cases.json"
     out_dir = PROJECT_ROOT / "experiments"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -42,7 +67,8 @@ def main() -> None:
     for mode in MODES:
         precisions, recalls, f1s, latencies = [], [], [], []
         hallucinated_ids_total = 0
-        total_mentioned_ids = 0
+        total_confirmed_ids = 0
+        retries_total = 0
         unverified_quotes_total = 0
         audit_passes = 0
 
@@ -51,13 +77,18 @@ def main() -> None:
             text = tc["text"]
             expected = {t.upper() for t in tc.get("expected_techniques", [])}
 
+            if raw_records:
+                time.sleep(args.pause)
+            retry_counter.count = 0
             t0 = time.perf_counter()
             answer, audit = run_cti_agent_with_audit(text, mode)
             elapsed_s = round(time.perf_counter() - t0, 3)
 
-            mentioned = {m.group(0).upper() for m in TECHNIQUE_REGEX.finditer(answer)}
-            p, r, f1 = compute_prf(mentioned, expected)
-            hallucinated_in_case = sorted(mentioned - expected)
+            # Score only asserted techniques, not IDs listed as unmapped/rejected.
+            confirmed = set(audit["confirmed_techniques"])
+            p, r, f1 = compute_prf(confirmed, expected)
+            hallucinated_in_case = sorted(confirmed - expected)
+            retries_total += retry_counter.count
             unverified_quotes = audit.get("unverified_quotes", [])
 
             precisions.append(p)
@@ -65,7 +96,7 @@ def main() -> None:
             f1s.append(f1)
             latencies.append(elapsed_s)
             hallucinated_ids_total += len(hallucinated_in_case)
-            total_mentioned_ids += len(mentioned)
+            total_confirmed_ids += len(confirmed)
             unverified_quotes_total += len(unverified_quotes)
             if audit.get("passed"):
                 audit_passes += 1
@@ -75,19 +106,21 @@ def main() -> None:
                 "case_id": tc_id,
                 "category": tc.get("category"),
                 "expected_techniques": sorted(expected),
-                "mentioned_techniques": sorted(mentioned),
+                "confirmed_techniques": sorted(confirmed),
+                "mentioned_techniques": audit["mentioned_techniques"],
                 "hallucinated_vs_gt": hallucinated_in_case,
                 "precision": round(p, 4),
                 "recall": round(r, 4),
                 "f1": round(f1, 4),
                 "latency_s": elapsed_s,
+                "api_retries": retry_counter.count,
                 "audit": audit,
                 "response": answer,
             })
             print(f"[{mode}] {tc_id}: P={p:.2f} R={r:.2f} F1={f1:.2f} t={elapsed_s}s")
 
         n = len(test_cases)
-        hallucination_rate = (hallucinated_ids_total / total_mentioned_ids) if total_mentioned_ids else 0.0
+        hallucination_rate = (hallucinated_ids_total / total_confirmed_ids) if total_confirmed_ids else 0.0
         summary_rows.append({
             "mode": mode,
             "cases": n,
@@ -99,6 +132,7 @@ def main() -> None:
             "unverified_quotes_count": unverified_quotes_total,
             "audit_pass_rate": round(audit_passes / n, 4),
             "avg_latency_s": round(sum(latencies) / n, 3),
+            "api_retries": retries_total,
         })
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -133,15 +167,22 @@ def main() -> None:
         f"- **STIX Dataset:** `{stix_meta.get('dataset_name', 'enterprise-attack-mini-v2')}` ({stix_meta.get('technique_count', 10)} techniques)",
         f"- **Reproduce command:** `PYTHONPATH=. python experiments/run_eval.py`",
         "",
-        "| Mode | Precision | Recall | F1 | Hallucination Rate (vs GT) | Unverified Quotes | Audit Pass Rate | Avg Latency (s) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Mode | Precision | Recall | F1 | Hallucination Rate (vs GT) | Unverified Quotes | Audit Pass Rate | Avg Latency (s) | API Retries |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary_rows:
         lines.append(
             f"| `{row['mode']}` | {row['precision']:.3f} | {row['recall']:.3f} | {row['f1']:.3f} | "
             f"{row['hallucination_rate_vs_gt']:.3f} | {row['unverified_quotes_count']} | "
-            f"{row['audit_pass_rate']:.3f} | {row['avg_latency_s']:.3f} |"
+            f"{row['audit_pass_rate']:.3f} | {row['avg_latency_s']:.3f} | {row['api_retries']} |"
         )
+    lines += [
+        "",
+        "Precision, recall, F1 and hallucination rate count only techniques the response presents as mapped. "
+        "IDs listed as unmapped, rejected, or NOT IN LOCAL DATASET are excluded.",
+        "",
+        "This file is generated by `run_eval.py`. The written interpretation is in [analysis.md](analysis.md).",
+    ]
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Saved: {latest_raw_path}, {csv_path}, {md_path}")
 
