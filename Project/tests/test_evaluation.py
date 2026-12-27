@@ -24,9 +24,10 @@ def record(case_id, mode, report, confirmed=(), seconds=1.0, error=None):
 
 
 def test_every_id_in_the_cases_is_an_active_technique():
-    assert len(CASES) == 28
+    assert len(CASES) == 38
     for case in CASES.values():
         ids = case["optional"] + [t for e in case["expected"] for t in [e["id"], *e["also_accept"]]]
+        ids += case.get("abstain_from", [])
         assert all(validate_technique_id(t)["valid"] for t in ids), case["id"]
         assert bool(case["expected"]) != (case["category"] in ("no_technique", "ambiguous")), case["id"]
 
@@ -77,6 +78,30 @@ def test_metrics_on_known_results():
     assert base["valid_id_rate"] == pytest.approx(1 / 3) and base["grounded_rate"] == 0.0
     assert result["full_agent (before validation)"]["invented_id_rate"] == 0.5
     assert result["full_agent"]["invented_id_rate"] == 0.0 and result["full_agent"]["exact"]["f1"] == 1.0
+
+
+def test_abstention_cases_are_labelled_consistently():
+    scored = [c for c in CASES.values() if c.get("evidence")]
+    assert {k: sum(c["evidence"] == k for c in scored) for k in ("missing", "conflicting")} == {"missing": 7, "conflicting": 5}
+    for case in scored:
+        assert bool(case["expected"]) == bool(case.get("abstain_from")), case["id"]
+        # The right answer itself must count as abstaining
+        right = [t for e in case["expected"] for t in [e["id"], *e["also_accept"]]] + case["optional"]
+        assert mt.abstained(right, case), case["id"]
+
+
+def test_abstention_checks_only_the_disputed_behavior():
+    case = CASES["conflict-password"]
+    assert mt.abstained(["T1078"], case)
+    assert not mt.abstained(["T1078", "T1110.001"], case)  # a sub-technique of the disputed one
+    assert mt.abstained(["T1078", "T1486"], case)  # wrong, but measured by precision
+    assert not mt.abstained(["T1567.002"], CASES["conflict-upload"])
+
+
+def test_a_model_that_never_maps_is_exposed_by_over_abstention():
+    records = [record(c, "baseline", "No technique.") for c in ("conflict-upload", "missing-entry-point", "port-scan")]
+    result = mt.compute_metrics(records, CASES)["baseline"]["abstention"]
+    assert result == {"missing_evidence": 1.0, "conflicting_evidence": 1.0, "all": 1.0, "runs": 2, "over_abstention": 1.0}
 
 
 def _client(monkeypatch, outcomes):
