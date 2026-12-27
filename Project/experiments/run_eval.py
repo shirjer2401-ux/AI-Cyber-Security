@@ -11,7 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.agent.app import MODEL_NAME, STIX_DATASET_PATH, run_cti_agent_with_audit
+from app.agent.app import MODEL_NAME, STIX_DATASET_PATH, describe_error, run_cti_agent_with_audit
 
 MODES = ["baseline", "prompt_only", "full_agent"]
 
@@ -38,6 +38,17 @@ def compute_prf(predicted: set[str], expected: set[str]) -> tuple[float, float, 
     recall = tp / len(expected)
     f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
     return precision, recall, f1
+
+
+def stop_early(out_dir: Path, records: list[dict], reason: str) -> None:
+    """Ends a failed run: keeps the finished cases in a separate file and leaves the last full results as they are."""
+    if records:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        path = out_dir / f"m4_partial_{timestamp}.json"
+        payload = {"timestamp_utc": timestamp, "model": MODEL_NAME, "stopped_because": reason, "records": records}
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Saved {len(records)} finished cases to {path}")
+    sys.exit(f"Run stopped. {reason}")
 
 
 def main() -> None:
@@ -81,7 +92,10 @@ def main() -> None:
                 time.sleep(args.pause)
             retry_counter.count = 0
             t0 = time.perf_counter()
-            answer, audit = run_cti_agent_with_audit(text, mode)
+            try:
+                answer, audit = run_cti_agent_with_audit(text, mode)
+            except Exception as e:
+                stop_early(out_dir, raw_records, f"[{mode}] {tc_id}: {describe_error(e)}")
             elapsed_s = round(time.perf_counter() - t0, 3)
 
             # Score only asserted techniques, not IDs listed as unmapped/rejected.
