@@ -1,6 +1,6 @@
-# CTI-to-MITRE ATT&CK Mapping Agent (M3 Prototype -> M4 Evaluated)
+# CTI-to-MITRE ATT&CK Mapping Agent (M5)
 
-> **Milestone Status:** This README preserves the **M3 Prototype** documentation as-is, followed by the **Evolution From M3 to M4** and the **M4 Evaluation & Reproducibility** instructions below.
+> **Milestone Status:** This README preserves the **M3 Prototype** documentation as-is, followed by the **Evolution From M3 to M4**, the **M4 Evaluation & Reproducibility** instructions and the **M5** updates. To run the current version from scratch, use [M5: Run From Scratch](#run-from-scratch).
 
 A grounded CTI-to-MITRE ATT&CK mapping prototype built with **Chainlit** and **Groq API** (`openai/gpt-oss-120b`). The agent extracts concrete adversary behaviors from raw CTI snippets, verifies candidate techniques against a local STIX dataset using tool calling, attaches exact verbatim quotes, and avoids hallucinating techniques that are absent from the local dataset.
 
@@ -153,3 +153,72 @@ Techniques the response lists as unmapped or NOT IN LOCAL DATASET are not counte
 - experiments/analysis.md – Key findings, edge-case analysis (TC06–TC08), changes between runs, and limitations. Not overwritten by the runner.
 - experiments/m4_summary.csv – Machine-readable summary metrics (Precision, Recall, F1, hallucination rate, unverified quotes, audit pass rate, average latency).
 - experiments/m4_results_latest.json (plus timestamped m4_results_<UTC>.json) – Full per-case responses, tool traces, and automated validator reports.
+
+---
+
+## M5 Updates: End-to-End Run, Error Handling & Reproducibility
+
+### Run From Scratch
+
+You need a Groq API key. Run all commands inside the Project/ directory.
+
+First copy .env.example to .env and put your key in it:
+
+```powershell
+copy .env.example .env
+```
+
+**Option A: Docker** (no Python needed)
+
+```powershell
+docker compose up --build
+```
+
+**Option B: Python** (3.10 to 3.13)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.lock.txt
+$env:PYTHONPATH="."; chainlit run app/agent/app.py
+```
+
+On macOS or Linux, use `cp`, `source .venv/bin/activate` and `PYTHONPATH=. chainlit run app/agent/app.py`.
+
+Then open http://localhost:8000 and paste a report.
+
+To repeat the M4 experiment inside Docker (about 44 API requests, results are saved in experiments/):
+
+```powershell
+docker compose run --rm app python experiments/run_eval.py
+```
+
+### Fixed Versions
+
+- requirements.txt lists the three libraries the code uses. requirements.lock.txt also fixes the version of every library they depend on.
+- ag2 was removed from requirements.txt because the code calls the Groq API directly and never imports it.
+- The default model is openai/gpt-oss-120b. The previous default, llama-3.3-70b-versatile, was [shut down by Groq](https://console.groq.com/docs/deprecations) for free and developer accounts on 16 August 2026.
+- Fixed versions repeat the environment, not the exact answers: the model can word its answer differently, or map differently, between runs.
+
+### Error Handling
+
+| Problem | What happens |
+|---|---|
+| Missing API key, empty report, or report over 8,000 characters | Stopped before any API request, with an explanation |
+| STIX file missing, damaged or without techniques | Stopped before any API request |
+| Groq request limit reached | Message with the waiting time, if Groq sent one |
+| Wrong API key or unavailable model | Message that names the setting to check in .env |
+| No connection, timeout or Groq outage | The Groq library retries twice, then a message is shown |
+| The model calls a tool with invalid arguments | The error is returned to the model and the analysis continues |
+| run_eval.py fails in the middle | Finished cases are saved in experiments/m4_partial_<UTC>.json. The last full results are not overwritten |
+
+The full technical error is printed in the terminal.
+
+### Tests
+
+The tests use a fake Groq client, so they need no API key:
+
+```powershell
+pip install pytest==9.2.0
+python -m pytest tests
+```

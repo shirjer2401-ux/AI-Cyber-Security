@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    env_file: .env            # GROQ_API_KEY and GROQ_MODEL, never copied into the image
+    ports:
+      - "127.0.0.1:8000:8000" # reachable only from this computer
+    volumes:
+      - ./experiments:/app/experiments  # results of run_eval.py stay on the computer
