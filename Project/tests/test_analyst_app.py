@@ -179,7 +179,7 @@ def _review(app_module, monkeypatch, buttons, notes):
 
     monkeypatch.setattr(app_module.cl, "make_async", make_async)
     monkeypatch.setattr(app_module, "challenge_report", lambda text, analysis, note: {**analysis, "final_report": "NEW"})
-    monkeypatch.setattr(app_module, "log_analyst_decision", lambda d, n, t, a, c: logged.append((d, n, t, a["final_report"], c)))
+    monkeypatch.setattr(app_module, "log_analyst_decision", lambda d, n, t, a, c, *rest: logged.append((d, n, t, a["final_report"], c)))
     asyncio.run(app_module.analyst_review("cti", {"mode": "full_agent", "final_report": "OLD"}))
     return logged, sent
 
@@ -217,3 +217,24 @@ def test_challenge_gives_the_model_the_real_technique_name(app_module):
     entries = app_module._official_entries("Why not T1110.003 or T9999?")
     assert "T1110.003 Password Spraying" in entries and "T9999 was not found" in entries
     assert app_module._official_entries("Are you sure?") == ""
+
+
+def test_final_techniques_follow_the_human_decision(app_module):
+    analysis = {"validation": {"confirmed": [{"id": "T1046"}]}}
+    assert app_module.final_techniques("approve", analysis, None) == [{"id": "T1046", "name": "Network Service Discovery"}]
+    assert app_module.final_techniques("reject", analysis, None) == []
+    assert [t["id"] for t in app_module.final_techniques("correct", analysis, ["T1110.001"])] == ["T1110.001"]
+    assert app_module.final_techniques("correct", analysis, None) is None  # list not given
+    assert app_module.final_techniques("undecided", analysis, None) is None
+
+
+def test_corrected_list_accepts_only_active_techniques(app_module):
+    assert app_module.parse_technique_ids("t1110.001, T1046 and T1046") == (["T1110.001", "T1046"], "")
+    assert app_module.parse_technique_ids(" None ") == ([], "")
+    for wrong in ("Password Guessing", "T9999", "T1562.001"):  # no ID, invented, revoked
+        assert app_module.parse_technique_ids(wrong)[1]
+
+
+def test_correction_asks_again_until_the_ids_are_real(app_module, monkeypatch):
+    logged, sent = _review(app_module, monkeypatch, ["correct"], ["wrong technique", "T9999", "T1046"])
+    assert len(logged) == 1 and "T1046 Network Service Discovery" in sent[-1]

@@ -466,7 +466,38 @@ def challenge_report(text: str, analysis: dict, objection: str) -> dict:
     return {**analysis, "report": report, "validation": validation, "final_report": _display(report, validation, mode)}
 
 
-def log_analyst_decision(decision: str, note: str, cti_text: str, analysis: dict, challenges: list[dict]) -> None:
+def parse_technique_ids(answer: str) -> tuple[list[str], str]:
+    """Reads the analyst's corrected list. Returns (ids, problem). "none" means that nothing should be mapped."""
+    if answer.strip().lower() == "none":
+        return [], ""
+    ids = list(dict.fromkeys(t.upper() for t in re.findall(r"\bT\d+(?:\.\d+)?\b", answer, re.IGNORECASE)))
+    if not ids:
+        return [], "No technique ID found."
+    problems = [f"{i}: {r['error']}" for i in ids if not (r := attack_tools.validate_technique_id(i))["valid"]]
+    return ids, "; ".join(problems)
+
+
+def final_techniques(decision: str, analysis: dict, corrected: list[str] | None) -> list[dict] | None:
+    """The mapping after the human decision. None if there is no decision or the corrected list was not given."""
+    if decision == "approve":
+        ids = [row["id"] for row in analysis.get("validation", {}).get("confirmed", [])]
+    elif decision == "reject":
+        ids = []
+    elif decision == "correct" and corrected is not None:
+        ids = corrected
+    else:
+        return None
+    return [{"id": i, "name": attack_tools.validate_technique_id(i)["name"]} for i in dict.fromkeys(ids)]
+
+
+def format_final(final: list[dict] | None) -> str:
+    if final is None:
+        return "not given"
+    return ", ".join(f"{t['id']} {t['name']}" for t in final) or "none"
+
+
+def log_analyst_decision(decision: str, note: str, cti_text: str, analysis: dict, challenges: list[dict],
+                         corrected: list[str] | None = None) -> None:
     """Appends the decision and its reason to experiments/analyst_decisions.jsonl, one JSON object per line."""
     DECISIONS_LOG.parent.mkdir(parents=True, exist_ok=True)
     entry = {
@@ -475,6 +506,7 @@ def log_analyst_decision(decision: str, note: str, cti_text: str, analysis: dict
         "note": note,
         "mode": analysis["mode"],
         "cti_text": cti_text,
+        "final_techniques": final_techniques(decision, analysis, corrected),
         "agent_report": analysis["final_report"],
         "challenges": challenges,
         "model": MODEL_NAME,
@@ -484,10 +516,11 @@ def log_analyst_decision(decision: str, note: str, cti_text: str, analysis: dict
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-async def _save_decision(decision: str, note: str, cti_text: str, analysis: dict, challenges: list[dict]) -> bool:
+async def _save_decision(decision: str, note: str, cti_text: str, analysis: dict, challenges: list[dict],
+                         corrected: list[str] | None = None) -> bool:
     """Saves the decision. If the log cannot be written, shows the decision so the analyst can keep it."""
     try:
-        log_analyst_decision(decision, note, cti_text, analysis, challenges)
+        log_analyst_decision(decision, note, cti_text, analysis, challenges, corrected)
         return True
     except OSError as e:
         traceback.print_exc()
@@ -516,6 +549,19 @@ async def _ask_note(question: str) -> str | None:
         if note:
             return note
         question = "A written reason is required to record the decision."
+
+
+async def _ask_corrected_ids() -> list[str] | None:
+    """The corrected mapping must hold real, active techniques. Returns None on timeout."""
+    question = "Which techniques are correct for this report? Write all the IDs (e.g. T1110.001, T1046), or `none`."
+    while True:
+        answer = await cl.AskUserMessage(content=question, timeout=REVIEW_TIMEOUT).send()
+        if not answer:
+            return None
+        ids, problem = parse_technique_ids(answer.get("output", ""))
+        if not problem:
+            return ids
+        question = f"{problem}\n\nWrite the IDs again, or `none`."
 
 
 async def analyst_review(cti_text: str, analysis: dict) -> None:
@@ -547,8 +593,12 @@ async def analyst_review(cti_text: str, analysis: dict) -> None:
         challenges.append({"objection": note, "agent_report": analysis["final_report"]})
         await cl.Message(content=f"**Answer to challenge {len(challenges)}**\n\n{analysis['final_report']}").send()
 
-    if await _save_decision(decision, note, cti_text, analysis, challenges):
-        await cl.Message(content=f"Decision recorded: **{decision}** - {note}").send()
+    corrected = await _ask_corrected_ids() if decision == "correct" else None
+    if await _save_decision(decision, note, cti_text, analysis, challenges, corrected):
+        final = format_final(final_techniques(decision, analysis, corrected))
+        await cl.Message(content=(
+            f"Decision recorded: **{decision}** - {note}\n\n**Final techniques after analyst review:** {final}"
+        )).send()
 
 
 @cl.on_chat_start

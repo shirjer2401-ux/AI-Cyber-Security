@@ -9,7 +9,7 @@ Usage (from the Project/ folder):
         Offline, no API key. The model answers are scripted (experiments/workflow_demo/), not real.
     python experiments/run_workflow.py --case ssh-guessing --decision approve --note "quote matches"
         Real model (GROQ_API_KEY in .env). Every model answer is recorded.
-    python experiments/run_workflow.py --text "..." --challenge "Why not T1110?" --decision correct --note "..."
+    python experiments/run_workflow.py --text "..." --challenge "Why not T1110?" --decision correct --final "T1110.001" --note "..."
     python experiments/run_workflow.py --replay experiments/workflow_runs/<run>
         Repeats a recorded run offline and checks that the result is identical.
 
@@ -130,7 +130,8 @@ def load_case(case_id: str) -> str:
     raise ValueError(f"No test case with id {case_id!r} in {CASES_PATH.name}.")
 
 
-def run_workflow(app, text: str, mode: str, challenges: list, decision: str, note: str, run_dir: Path) -> dict:
+def run_workflow(app, text: str, mode: str, challenges: list, decision: str, note: str, run_dir: Path,
+                 corrected: list | None = None) -> dict:
     """The same path as the Chainlit app, with the analyst's answers given in advance."""
     analysis = app.analyze_cti(text, mode)
     shown = [f"# Report ({mode})\n\n{analysis['final_report']}\n"]
@@ -140,8 +141,9 @@ def run_workflow(app, text: str, mode: str, challenges: list, decision: str, not
         history.append({"objection": objection, "agent_report": analysis["final_report"]})
         shown.append(f"## Challenge {len(history)}\n\n> {objection}\n\n{analysis['final_report']}\n")
     app.DECISIONS_LOG = run_dir / "decisions.jsonl"
-    app.log_analyst_decision(decision, note, text, analysis, history)
-    shown.append(f"## Analyst decision\n\n**{decision}** - {note}\n")
+    app.log_analyst_decision(decision, note, text, analysis, history, corrected)
+    final = app.format_final(app.final_techniques(decision, analysis, corrected))
+    shown.append(f"## Analyst decision\n\n**{decision}** - {note}\n\nFinal techniques after analyst review: {final}\n")
     _write(run_dir / "report.md", "\n".join(shown))
     _write(run_dir / "analysis.json", json.dumps(_plain({k: analysis[k] for k in (
         "mode", "raw_report", "report", "raw_validation", "validation", "repairs", "repair_error", "tool_log")}),
@@ -160,6 +162,7 @@ def main() -> int:
     parser.add_argument("--challenge", action="append", default=[], help="an objection to send to the agent")
     parser.add_argument("--decision", choices=DECISIONS, default="approve")
     parser.add_argument("--note", help="the analyst's written reason (required)")
+    parser.add_argument("--final", help="with --decision correct: the right technique IDs, or none")
     args = parser.parse_args()
 
     app = load_app()
@@ -173,7 +176,7 @@ def main() -> int:
             print(f"Error: cannot read the recording in {source_dir}: {e}", file=sys.stderr)
             return 1
         mode, challenges = plan["mode"], plan["challenges"]
-        decision, note = plan["decision"], plan["note"]
+        decision, note, corrected = plan["decision"], plan["note"], plan.get("corrected")
         app.GROQ_API_KEY = app.GROQ_API_KEY or "offline-replay"
         app.MODEL_NAME = plan["model"]
     else:
@@ -185,6 +188,13 @@ def main() -> int:
             print(f"Error: {e}", file=sys.stderr)
             return 1
         mode, challenges, decision, note = args.mode, args.challenge, args.decision, args.note.strip()
+        corrected = None
+        if (decision == "correct") != (args.final is not None):
+            parser.error("--final is required with --decision correct, and only there")
+        if decision == "correct":
+            corrected, problem = app.parse_technique_ids(args.final)
+            if problem:
+                parser.error(f"--final: {problem}")
 
     try:
         dataset = app.check_dataset()
@@ -215,6 +225,7 @@ def main() -> int:
         "challenges": challenges,
         "decision": decision,
         "note": note,
+        "corrected": corrected,
         "dataset": dataset["source_file"],
         "attack_version": dataset["attack_version"],
         "dataset_sha256": dataset["sha256"],
@@ -229,7 +240,7 @@ def main() -> int:
 
     status = 0
     try:
-        analysis = run_workflow(app, text, mode, challenges, decision, note, run_dir)
+        analysis = run_workflow(app, text, mode, challenges, decision, note, run_dir, corrected)
     except Exception as e:
         status = 2 if isinstance(e, ReplayMismatch) else 1
         traceback.print_exc(file=open(run_dir / "error.txt", "w", encoding="utf-8"))

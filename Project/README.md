@@ -168,7 +168,7 @@ There is one app: app/agent/app.py.
 2. The agent maps the described behaviors, using the local ATT&CK search tools.
 3. Every table row is checked in code: ID, name, verbatim quote and justification. In full_agent mode a report with problems goes back to the model once, and rows that still fail are removed.
 4. The analyst sees the triage table, and each quote next to the official ATT&CK description.
-5. The analyst approves, corrects, rejects or challenges the result. A written reason is required. The decision is saved in experiments/analyst_decisions.jsonl.
+5. The analyst approves, corrects, rejects or challenges the result. A written reason is required. With a correction, the analyst also writes the right technique IDs, which are checked against the dataset. The decision and the final techniques after the review are saved in experiments/analyst_decisions.jsonl.
 
 An automatic check cannot tell whether a technique fits the behavior, so results are shown as proposed until the analyst decides.
 
@@ -177,6 +177,39 @@ The same steps can be run without the browser. The demo needs no API key, becaus
 ```powershell
 python experiments/run_workflow.py --demo
 ```
+
+### M6 Evaluation
+
+run_evaluation.py compares the three modes on the 38 cases in data/evaluation/cases.jsonl. The cases are short texts written for this project:
+
+| Type of case | Cases |
+|---|---:|
+| One behavior | 9 |
+| Several behaviors | 10 |
+| Technique with a new ID in ATT&CK v20.1 | 3 |
+| No technique in the text | 3 |
+| Negated behavior, and prompt injection | 2 |
+| Missing or contradictory evidence | 11 |
+
+```powershell
+python experiments/run_evaluation.py --limit 2       # short trial
+python experiments/run_evaluation.py --abstention    # only missing or contradictory evidence
+python experiments/run_evaluation.py                 # all cases, all modes
+python experiments/run_evaluation.py --resume experiments/runs/<run>   # continue after the daily quota ended
+```
+
+Measured: precision, recall and F1 with a 95% interval, invented and outdated IDs, invented quotes, unsupported mappings, false alarms, correct abstention, over-abstention, time and tokens. full_agent is scored before and after validation, to show what the code check adds. Each run saves its settings, cases, raw answers and metrics in its own folder.
+
+**Status:** the full run has not been done yet. The saved results in this repository are from M4.
+
+### Limitations
+
+- The automatic check does not understand meaning. A real ID with a real quote can still be the wrong technique, and a missed technique is not reported. This is why the analyst decides.
+- The evaluation cases were written by the authors, and they are shorter and cleaner than real CTI reports.
+- The analyst's decision covers the whole report. A correction is saved as a new list of techniques, and the table in the chat does not change.
+- Decisions are saved, but the agent does not learn from them.
+- The model can give different answers to the same text, so small differences between modes may be chance.
+- The free Groq quota limits the number of runs per day.
 
 ### Completed From Earlier Milestones
 
