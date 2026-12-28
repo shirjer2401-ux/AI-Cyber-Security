@@ -1,0 +1,10 @@
+{
+  "about": "Scripted model answers for an offline demonstration of the workflow. They were written by hand to show each step, and are NOT output of a real model.",
+  "model": "scripted-demo",
+  "mode": "full_agent",
+  "challenges": [
+    "Why not T1110.003 Password Spraying?"
+  ],
+  "decision": "approve",
+  "note": "The quote matches the official description of Password Guessing, and the agent correctly abstained on T1078 because no login succeeded."
+}

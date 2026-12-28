@@ -8,14 +8,17 @@ app.py is used as it is and not changed. This file loads its own copy of it and 
   - validation that removes failed mappings instead of only flagging them,
   - a review step where the analyst approves, corrects, rejects or challenges the result.
 """
+import hashlib
 import importlib.util
 import json
 import os
 import sys
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
 import chainlit as cl
+import groq
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -27,6 +30,8 @@ from mitre.report_validator import evidence_comparison, list_problems, validate_
 from mitre.validator import format_validation_banner
 
 DECISIONS_LOG = PROJECT_ROOT / "experiments" / "analyst_decisions.jsonl"
+DATASET_HASH_FILE = FULL_STIX_PATH.with_name(FULL_STIX_PATH.name + ".sha256")
+MAX_INPUT_CHARS = 8000  # about 2,000 tokens; full_agent resends the report on every step
 MODES = ("baseline", "prompt_only", "full_agent")
 MAX_REPAIRS = 1  # how many times the model may fix a report that failed the validation
 MAX_CHALLENGES = 3
@@ -64,6 +69,67 @@ def _load_base():
 
 
 base = _load_base()
+
+
+def check_input(text: str) -> None:
+    """Stops problems that can be found before any API request is spent."""
+    if not base.GROQ_API_KEY:
+        raise ValueError("GROQ_API_KEY is missing. Add it to the .env file in the Project folder.")
+    if not text.strip():
+        raise ValueError("The report is empty. Paste the text of a CTI report.")
+    limit = getattr(base, "MAX_INPUT_CHARS", MAX_INPUT_CHARS)
+    if len(text) > limit:
+        raise ValueError(f"The report is too long: {len(text)} characters, the limit is {limit}. Send it in parts.")
+
+
+def describe_error(error: Exception) -> str:
+    """A short message that says what went wrong and what to do. Technical details go to the terminal."""
+    if isinstance(error, (ValueError, RuntimeError)):  # our own messages
+        return str(error)
+    if isinstance(error, groq.RateLimitError):
+        wait = error.response.headers.get("retry-after")
+        return "The Groq request limit was reached (per minute or per day). " + (
+            f"Try again in {wait} seconds." if wait else "Try again later.")
+    if isinstance(error, (groq.AuthenticationError, groq.PermissionDeniedError)):
+        return "Groq rejected the API key. Check GROQ_API_KEY in the .env file."
+    if isinstance(error, groq.NotFoundError):
+        return f"The model {base.MODEL_NAME} is not available. Check GROQ_MODEL in the .env file."
+    if isinstance(error, groq.APITimeoutError):  # before APIConnectionError, its parent class
+        return "Groq did not answer in time. Try again."
+    if isinstance(error, groq.APIConnectionError):
+        return "Could not connect to Groq. Check the internet connection."
+    if isinstance(error, groq.InternalServerError):
+        return "Groq has a temporary problem. Try again in a few minutes."
+    if isinstance(error, groq.APIStatusError):
+        return f"Groq could not process the request (HTTP {error.status_code}). Try again, or send a shorter report."
+    if isinstance(error, OSError):
+        return f"A file could not be read or written: {error}"
+    return f"Unexpected error ({type(error).__name__}). See the terminal for details."
+
+
+def _normalized_sha256(path: Path) -> str:
+    """SHA-256 with Windows line endings turned into Unix ones, as in run_evaluation.py."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def check_dataset() -> dict:
+    """Reads the STIX metadata and compares the dataset with the hash committed next to it.
+
+    Raises ValueError with a message for the analyst if the file is missing or cannot be read.
+    The result has "matches_commit": False if the file was changed, so results would not be comparable.
+    """
+    rebuild = "Rebuild it with: python scripts/build_stix_dataset.py"
+    try:
+        meta = get_stix_metadata()
+    except FileNotFoundError:
+        raise ValueError(f"The STIX dataset {FULL_STIX_PATH.name} is missing from data/. {rebuild}")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise ValueError(f"The STIX dataset {FULL_STIX_PATH.name} is damaged and could not be read. {rebuild}")
+    if not meta["total_active_techniques"]:
+        raise ValueError(f"The STIX dataset {FULL_STIX_PATH.name} contains no techniques. {rebuild}")
+    expected = DATASET_HASH_FILE.read_text(encoding="utf-8").split()[0] if DATASET_HASH_FILE.exists() else None
+    actual = _normalized_sha256(FULL_STIX_PATH)
+    return {**meta, "sha256": actual, "matches_commit": expected is None or expected == actual}
 
 
 def _run_agent(text: str, mode: str) -> tuple[str, list[dict]]:
@@ -112,6 +178,7 @@ def analyze_cti(text: str, mode: str) -> dict:
     In full_agent mode a report with problems goes back to the model once. Mappings that still fail are removed.
     raw_report and raw_validation keep the state before that, to measure what the model itself produced.
     """
+    check_input(text)
     raw_report, tool_log = _run_agent(text, mode)
     raw_validation = validate_report(raw_report, text)
     report, validation, repairs, repair_error = raw_report, raw_validation, 0, None
@@ -126,7 +193,8 @@ def analyze_cti(text: str, mode: str) -> dict:
                 "supports it; otherwise remove it."
             ))
         except Exception as e:  # e.g. rate limit: keep the first report, filtered
-            repair_error = str(e)
+            traceback.print_exc()
+            repair_error = describe_error(e)
             break
         new_validation = validate_report(new_report, text)
         # Keep the new report only if it did not lose confirmed mappings
@@ -185,6 +253,20 @@ def log_analyst_decision(decision: str, note: str, cti_text: str, analysis: dict
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+async def _save_decision(decision: str, note: str, cti_text: str, analysis: dict, challenges: list[dict]) -> bool:
+    """Saves the decision. If the log cannot be written, shows the decision so the analyst can keep it."""
+    try:
+        log_analyst_decision(decision, note, cti_text, analysis, challenges)
+        return True
+    except OSError as e:
+        traceback.print_exc()
+        await cl.Message(content=(
+            f"**The decision could not be saved** to `{DECISIONS_LOG.name}`: {e}\n\n"
+            f"Copy it before closing this chat: **{decision}** - {note}"
+        )).send()
+        return False
+
+
 NOTE_QUESTIONS = {
     "approve": "Why do you approve? (e.g. the quote matches the ATT&CK description)",
     "correct": "What should be corrected, and why? (e.g. wrong technique, missing behavior)",
@@ -219,7 +301,7 @@ async def analyst_review(cti_text: str, analysis: dict) -> None:
         note = await _ask_note(NOTE_QUESTIONS[decision]) if decision in NOTE_QUESTIONS else None
         if not note:
             if challenges:  # keep the discussion even if the analyst left before deciding
-                log_analyst_decision("undecided", "", cti_text, analysis, challenges)
+                await _save_decision("undecided", "", cti_text, analysis, challenges)
             await cl.Message(content="No analyst decision recorded (timed out).").send()
             return
         if decision != "challenge":
@@ -228,13 +310,14 @@ async def analyst_review(cti_text: str, analysis: dict) -> None:
         try:
             analysis = await cl.make_async(challenge_report)(cti_text, analysis, note)
         except Exception as e:
-            await cl.Message(content=f"**The agent could not answer the challenge:** {e}").send()
+            traceback.print_exc()
+            await cl.Message(content=f"**The agent could not answer the challenge:** {describe_error(e)}").send()
             continue
         challenges.append({"objection": note, "agent_report": analysis["final_report"]})
         await cl.Message(content=f"**Answer to challenge {len(challenges)}**\n\n{analysis['final_report']}").send()
 
-    log_analyst_decision(decision, note, cti_text, analysis, challenges)
-    await cl.Message(content=f"Decision recorded: **{decision}** - {note}").send()
+    if await _save_decision(decision, note, cti_text, analysis, challenges):
+        await cl.Message(content=f"Decision recorded: **{decision}** - {note}").send()
 
 
 # These handlers replace the ones that app.py registered when it was loaded above
@@ -242,13 +325,22 @@ async def analyst_review(cti_text: str, analysis: dict) -> None:
 @cl.on_chat_start
 async def on_chat_start():
     cl.user_session.set("mode", "full_agent")
-    meta = get_stix_metadata()
+    try:
+        meta = check_dataset()
+    except ValueError as e:
+        await cl.Message(content=f"**The app cannot start:** {e}").send()
+        return
+    warning = "" if meta["matches_commit"] else (
+        "\n\n**Warning:** the STIX file differs from the committed version, so results are not comparable "
+        "with earlier runs."
+    )
     await cl.Message(content=(
         "### CTI-to-MITRE ATT&CK Triage\n"
         f"**STIX dataset:** `{meta['source_file']}`, ATT&CK v{meta['attack_version']}, "
         f"{meta['total_active_techniques']} active techniques\n\n"
         "**Mode:** `full_agent`. Switch with `/mode baseline`, `/mode prompt_only` or `/mode full_agent`.\n\n"
         "Paste a CTI report snippet to analyze it. You will be asked to approve, correct, reject or challenge the result."
+        + warning
     )).send()
 
 
@@ -270,7 +362,8 @@ async def on_message(message: cl.Message):
     try:
         analysis = await cl.make_async(analyze_cti)(text, mode)
     except Exception as e:
-        status.content = f"**Error:** {e}"
+        traceback.print_exc()
+        status.content = f"**Error:** {describe_error(e)}"
         await status.update()
         return
 
