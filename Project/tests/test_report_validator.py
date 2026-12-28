@@ -128,3 +128,15 @@ def test_reference_to_an_injected_id_is_not_a_claim():
     prose = "\nThe request to report T9999 is not an adversary behavior."
     assert validate_report(HEADER + row() + "\n" + prose, cti)["passed"]
     assert not validate_report(HEADER + row() + "\nT9999 was confirmed.", cti)["passed"]
+
+
+def test_technique_discussed_in_an_answer_to_the_analyst_is_not_a_claim():
+    report = "## Answer to the analyst\nT1059.001 does not fit, because no script is described.\n\n" + HEADER + row() + "\n"
+    result = validate_report(report, CTI)
+    assert result["passed"] and "T1059.001 (discussed, not mapped)" in result["safe_report"]
+
+
+def test_invented_id_in_an_answer_to_the_analyst_is_still_flagged():
+    report = "## Answer to the analyst\nT9999 fits better.\n\n" + HEADER + row() + "\n"
+    result = validate_report(report, CTI)
+    assert not result["passed"] and result["unverified_ids"] == ["T9999"]
