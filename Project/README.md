@@ -180,7 +180,7 @@ python experiments/run_workflow.py --demo
 
 ### M6 Evaluation
 
-run_evaluation.py compares the three modes on the 38 cases in data/evaluation/cases.jsonl. The cases are short texts written for this project:
+run_evaluation.py compares the three modes on the 43 cases in data/evaluation/cases.jsonl. 38 are short texts written for this project, and 5 are excerpts from public CISA advisories:
 
 | Type of case | Cases |
 |---|---:|
@@ -190,6 +190,7 @@ run_evaluation.py compares the three modes on the 38 cases in data/evaluation/ca
 | No technique in the text | 3 |
 | Negated behavior, and prompt injection | 2 |
 | Missing or contradictory evidence | 11 |
+| Excerpt from a CISA advisory | 5 |
 
 ```powershell
 python experiments/run_evaluation.py --limit 2       # short trial
@@ -205,7 +206,7 @@ Measured: precision, recall and F1 with a 95% interval, invented and outdated ID
 ### Limitations
 
 - The automatic check does not understand meaning. A real ID with a real quote can still be the wrong technique, and a missed technique is not reported. This is why the analyst decides.
-- The evaluation cases were written by the authors, and they are shorter and cleaner than real CTI reports.
+- 38 of the 43 evaluation cases were written by the authors, and they are shorter and cleaner than real CTI reports. The 5 CISA excerpts are a small sample. The technique IDs that CISA printed in the text were removed, and the expected answers follow the CISA mapping, updated to ATT&CK v20.1.
 - The analyst's decision covers the whole report. A correction is saved as a new list of techniques, and the table in the chat does not change.
 - Decisions are saved, but the agent does not learn from them.
 - The model can give different answers to the same text, so small differences between modes may be chance.
@@ -220,9 +221,8 @@ Measured: precision, recall and F1 with a 95% interval, invented and outdated ID
 | M1 | Docker setup | Dockerfile, docker-compose.yml |
 | M2 | Architecture diagram and threat model | [docs/architecture.md](docs/architecture.md) |
 | M2 | STIX version and coverage limits | [STIX Datasets](#stix-datasets) below |
+| M2 | 4-5 excerpts from public CTI reports with ground truth | data/evaluation/cases.jsonl, category real_report, with links to the sources |
 | M3 | Sample of prompt_only mode | [Sample Output of prompt_only](#sample-output-of-prompt_only) below, and M4 outputs of all modes in [docs/sample_outputs.md](docs/sample_outputs.md) |
-
-Still open: 4-5 excerpts from public CTI reports with ground truth (M2).
 
 Changes from the plan:
 

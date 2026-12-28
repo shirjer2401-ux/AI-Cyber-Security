@@ -24,7 +24,7 @@ def record(case_id, mode, report, confirmed=(), seconds=1.0, error=None):
 
 
 def test_every_id_in_the_cases_is_an_active_technique():
-    assert len(CASES) == 38
+    assert len(CASES) == 43  # 38 written for the project, 5 from CISA advisories
     for case in CASES.values():
         ids = case["optional"] + [t for e in case["expected"] for t in [e["id"], *e["also_accept"]]]
         ids += case.get("abstain_from", [])
