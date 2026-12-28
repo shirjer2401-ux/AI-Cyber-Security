@@ -220,8 +220,11 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
         technique_id = match.group(0).upper()
         if technique_id in confirmed_ids:
             return match.group(0)
-        if validate_technique_id(technique_id, stix_path=stix_path)["valid"]:
-            return f"{match.group(0)} (discussed, not mapped)"
+        if match.string[:match.start()].endswith("/"):  # part of a link
+            return match.group(0)
+        lookup = validate_technique_id(technique_id, stix_path=stix_path)
+        if lookup["valid"]:  # the model may describe it wrongly, so the real name is added
+            return f"{match.group(0)} (discussed, not mapped; ATT&CK name: {lookup['name']})"
         return mark(match)
 
     def mark(match):
@@ -239,13 +242,16 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
         if HEADING_REGEX.match(line):
             in_rejected_section = REJECTED_HEADING_REGEX.search(line) is not None
             in_discussion = _DISCUSSION_HEADING_RE.search(line) is not None
-        if in_discussion and not is_row:
+        if is_row:  # other techniques in the justification
+            line = _ID_RE.sub(mark_discussed, line)
+        elif in_discussion:
             line = _ID_RE.sub(mark_discussed, _clean_links(line))
-        elif not (is_row or in_rejected_section or REJECTED_LINE_REGEX.search(line)):
+        elif not (in_rejected_section or REJECTED_LINE_REGEX.search(line)):
             line = _ID_RE.sub(mark, _clean_links(line))
         safe_lines.append(line)
     outside_table = "\n".join(line for is_row, line in output if not is_row)
-    unverified_quotes = [c["quote"] for c in check_report_quotes(outside_table, cti_text) if not c["found"]]
+    unverified_quotes = [c["quote"] for c in check_report_quotes(outside_table, cti_text) if not c["found"]
+                         and len(c["quote"].split()) >= _MIN_QUOTE_WORDS]  # shorter ones are terms, not evidence
 
     return {
         "passed": not (rejected or unverified_ids or unverified_quotes),
@@ -288,13 +294,13 @@ def validation_summary(result: Dict, enforced: bool) -> str:
     lines = ["", "", "---", "### Automatic validation"]
     if enforced:
         lines.append(
-            f"**{len(result['confirmed'])} mapping(s) confirmed, {len(result['rejected'])} rejected.** "
-            "Rejected mappings were removed from the table above."
+            f"**{len(result['confirmed'])} mapping(s) passed the automatic check and wait for analyst review, "
+            f"{len(result['rejected'])} removed.**"
         )
     else:
         lines.append(
             f"**Comparison mode: the report above is shown unfiltered.** {len(result['confirmed'])} "
-            "mapping(s) would be confirmed in `full_agent` mode."
+            "mapping(s) would pass the automatic check in `full_agent` mode."
         )
     problems = list_problems(result)
     if problems:

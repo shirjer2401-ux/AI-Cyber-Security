@@ -1,6 +1,6 @@
 # Sample outputs of the three modes
 
-Real model outputs, copied without changes from `experiments/m4_results_20261227T100001Z.json` (model `openai/gpt-oss-120b`, 10-technique dataset). They were produced by `run_eval.py` and `app.py`, **not** by the new `analyst_app.py`, so the triage table with justification and logs is not visible here. `python experiments/run_samples.py` creates samples of the new format.
+Real model outputs, copied without changes from `experiments/m4_results_20261227T100001Z.json` (model `openai/gpt-oss-120b`, 10-technique dataset). They were produced by `run_eval.py` in M4, **before** the analyst workflow was added to `app.py`, so the triage table with justification and logs is not visible here. `python experiments/run_samples.py` creates samples of the new format.
 
 ## A clear technique (TC02)
 

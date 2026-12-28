@@ -1,4 +1,4 @@
-"""STIX tools for the full Enterprise ATT&CK dataset, used by app/agent/analyst_app.py.
+"""STIX tools for the full Enterprise ATT&CK dataset, used by the analyst workflow in app/agent/app.py.
 
 Same three tools as mitre_tools.py, extended for hundreds of techniques: ranked search, revoked IDs with
 their replacement, and dataset version and coverage. mitre_tools.py is unchanged, so results that were
@@ -351,6 +351,7 @@ def _normalize_text(text: str) -> str:
     text = re.sub("[\u2018\u2019]", "'", text)
     text = re.sub("[\u201c\u201d]", '"', text)
     text = re.sub("[\u2010-\u2015\u2212]", "-", text)
+    text = re.sub(r"[*`]", "", text)  # Markdown emphasis added by the model
     return " ".join(text.lower().split())
 
 

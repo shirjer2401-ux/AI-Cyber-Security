@@ -1,6 +1,6 @@
-# CTI-to-MITRE ATT&CK Mapping Agent (M5)
+# CTI-to-MITRE ATT&CK Mapping Agent (M5 and M6)
 
-> **Milestone Status:** This README preserves the **M3 Prototype** documentation as-is, followed by the **Evolution From M3 to M4**, the **M4 Evaluation & Reproducibility** instructions and the **M5** updates. To run the current version from scratch, use [M5: Run From Scratch](#run-from-scratch).
+> **Milestone Status:** This README preserves the **M3 Prototype** documentation as-is, followed by the **Evolution From M3 to M4**, the **M4 Evaluation & Reproducibility** instructions and the **M5 and M6** updates. To run the current version from scratch, use [M5: Run From Scratch](#run-from-scratch).
 
 A grounded CTI-to-MITRE ATT&CK mapping prototype built with **Chainlit** and **Groq API** (`openai/gpt-oss-120b`). The agent extracts concrete adversary behaviors from raw CTI snippets, verifies candidate techniques against a local STIX dataset using tool calling, attaches exact verbatim quotes, and avoids hallucinating techniques that are absent from the local dataset.
 
@@ -147,7 +147,7 @@ The runner waits 20 seconds between cases to stay under the Groq rate limit, so 
 
 Techniques the response lists as unmapped or NOT IN LOCAL DATASET are not counted as asserted. The audit does not check that a technique fits the described behavior, so analyst review is still required.
 
-Since M5 the result is never shown as confirmed. A response without problems is marked AUTOMATIC CHECK PASSED - WAITING FOR ANALYST REVIEW, and each quote is shown next to the technique description in the local STIX file so the analyst can compare them. In the saved M4 results the same status is called PASSED.
+Since M5 the result is never shown as confirmed. In run_eval.py a response without problems is marked AUTOMATIC CHECK PASSED - WAITING FOR ANALYST REVIEW. In the saved M4 results the same status is called PASSED. The app uses the stricter check described under [The Complete Workflow](#the-complete-workflow).
 
 ### Saved M4 Experiment Artifacts (experiments/)
 
@@ -158,26 +158,55 @@ Since M5 the result is never shown as confirmed. A response without problems is 
 
 ---
 
-## M5 Updates: End-to-End Run, Error Handling & Reproducibility
+## M5 and M6 Updates: Complete Workflow, Analyst Review & Reproducibility
+
+### The Complete Workflow
+
+There is one app: app/agent/app.py.
+
+1. The analyst pastes a report. Empty or too long text is stopped before any API request.
+2. The agent maps the described behaviors, using the local ATT&CK search tools.
+3. Every table row is checked in code: ID, name, verbatim quote and justification. In full_agent mode a report with problems goes back to the model once, and rows that still fail are removed.
+4. The analyst sees the triage table, and each quote next to the official ATT&CK description.
+5. The analyst approves, corrects, rejects or challenges the result. A written reason is required. The decision is saved in experiments/analyst_decisions.jsonl.
+
+An automatic check cannot tell whether a technique fits the behavior, so results are shown as proposed until the analyst decides.
+
+The same steps can be run without the browser. The demo needs no API key, because its model answers are scripted by hand:
+
+```powershell
+python experiments/run_workflow.py --demo
+```
 
 ### Completed From Earlier Milestones
 
 | Planned in | Item | Where it is now |
 |---|---|---|
+| M1, M2 | Triage table with justification and logs to inspect | app/agent/app.py |
+| M1, M2 | Analyst decision with a written reason | app/agent/app.py |
 | M1 | Docker setup | Dockerfile, docker-compose.yml |
-| M2 | STIX version and coverage limits | [STIX Dataset](#stix-dataset) below |
-| M3 | Sample of prompt_only mode | [Sample Output of prompt_only](#sample-output-of-prompt_only) below |
+| M2 | Architecture diagram and threat model | [docs/architecture.md](docs/architecture.md) |
+| M2 | STIX version and coverage limits | [STIX Datasets](#stix-datasets) below |
+| M3 | Sample of prompt_only mode | [Sample Output of prompt_only](#sample-output-of-prompt_only) below, and M4 outputs of all modes in [docs/sample_outputs.md](docs/sample_outputs.md) |
 
-Still open, planned for M6: the triage table, the recorded analyst decision, the architecture diagram and threat model, and 4-5 excerpts from public CTI reports with ground truth.
+Still open: 4-5 excerpts from public CTI reports with ground truth (M2).
 
 Changes from the plan:
 
 - **AG2:** M1 and M2 planned to use AG2. The code calls the Groq API directly with its own tool-calling loop, and AG2 is not used.
 - **Model:** M2 named qwen/qwen3-32b. The implementation and all saved results use openai/gpt-oss-120b.
 
-### STIX Dataset
+### STIX Datasets
 
-data/enterprise-attack-mini.json is a curated subset of Enterprise ATT&CK v16.1 with 10 techniques. A real technique can therefore be reported as NOT IN LOCAL DATASET only because the subset does not contain it. Mobile and ICS techniques are not included.
+| File | Based on | Techniques | Used by |
+|---|---|---:|---|
+| data/enterprise-attack.json | Enterprise ATT&CK v20.1, complete | 706 | The app, run_workflow.py and run_evaluation.py |
+| data/enterprise-attack-mini.json | Enterprise ATT&CK v16.1, curated subset | 10 | run_eval.py and all saved M4 results |
+
+- With the 10-technique file, a real technique can be reported as NOT IN LOCAL DATASET only because the subset does not contain it.
+- Mobile and ICS techniques are not included in either file.
+- Results measured on one file must not be compared directly with results measured on the other.
+- run_eval.py also keeps the M4 prompts, so the M4 experiment can still be repeated. The app adds a triage format, and an abstention rule for missing or contradictory evidence. The rule is identical in prompt_only and full_agent.
 
 ### Sample Output of prompt_only
 

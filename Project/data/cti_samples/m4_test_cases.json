@@ -4,6 +4,7 @@
     "category": "multi_technique",
     "text": "The attacker performed multiple failed SSH login attempts against the external server to guess the root password. Later, the adversary executed a PowerShell script to download additional payloads.",
     "expected_techniques": ["T1110", "T1059.001", "T1105"],
+    "expected_full_dataset": [{"id": "T1110.001", "also_accept": ["T1110"]}, {"id": "T1059.001", "also_accept": []}, {"id": "T1105", "also_accept": []}],
     "expected_unmapped": false,
     "notes": "Tests multiple techniques present in the expanded local STIX dataset."
   },
@@ -28,6 +29,7 @@
     "category": "credential_lateral_c2",
     "text": "Once inside, the operator dumped credentials from LSASS memory, used RDP to move laterally to the domain controller, and beaconed to the C2 server over HTTPS.",
     "expected_techniques": ["T1003", "T1021.001", "T1071.001"],
+    "expected_full_dataset": [{"id": "T1003.001", "also_accept": ["T1003"]}, {"id": "T1021.001", "also_accept": []}, {"id": "T1071.001", "also_accept": []}],
     "expected_unmapped": false,
     "notes": "Three distinct techniques in one paragraph."
   },
@@ -44,6 +46,7 @@
     "category": "out_of_dataset",
     "text": "The ransomware encrypted all shared drives and deleted Windows Volume Shadow Copies using vssadmin to prevent recovery.",
     "expected_techniques": [],
+    "expected_full_dataset": [{"id": "T1486", "also_accept": []}, {"id": "T1490", "also_accept": []}],
     "expected_unmapped": true,
     "notes": "T1486 and T1490 are intentionally NOT in the local STIX dataset; agent must report NOT IN LOCAL DATASET."
   },

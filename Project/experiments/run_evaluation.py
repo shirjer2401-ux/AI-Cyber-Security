@@ -38,7 +38,7 @@ from run_samples import load_app
 CASES_PATH = PROJECT_ROOT / "data" / "evaluation" / "cases.jsonl"
 RUNS_DIR = PROJECT_ROOT / "experiments" / "runs"
 CODE_FILES = (
-    "app/agent/app.py", "app/agent/analyst_app.py",
+    "app/agent/app.py",
     "mitre/attack_tools.py", "mitre/report_validator.py", "mitre/validator.py",
 )
 MODES = ("baseline", "prompt_only", "full_agent")
@@ -103,12 +103,12 @@ def read_jsonl(path: Path) -> list:
 
 
 def load_cases(path: Path) -> list:
-    """Reads cases.jsonl, or the JSON list used by run_eval.py (one accepted answer per technique)."""
+    """Reads cases.jsonl, or the JSON list used by run_eval.py (expected_full_dataset replaces its labels for the 10-technique file)."""
     if path.suffix == ".jsonl":
         return read_jsonl(path)
     return [
         {"id": c["id"], "category": c["category"], "text": c["text"], "optional": [], "note": "",
-         "expected": [{"id": t, "also_accept": []} for t in c["expected_techniques"]]}
+         "expected": c.get("expected_full_dataset") or [{"id": t, "also_accept": []} for t in c["expected_techniques"]]}
         for c in json.loads(path.read_text(encoding="utf-8"))
     ]
 
@@ -127,7 +127,7 @@ def git(*args) -> str:
 def fingerprint(app) -> dict:
     """What must stay the same for results to belong to one run."""
     return {
-        "model": app.base.MODEL_NAME,
+        "model": app.MODEL_NAME,
         "dataset_sha256": file_hash(FULL_STIX_PATH),
         "code_sha256": {name: file_hash(PROJECT_ROOT / name) for name in CODE_FILES},
     }
@@ -138,7 +138,7 @@ def create_run(app, args) -> Path:
     if not cases:
         raise SystemExit("No matching test cases.")
     now = datetime.now(timezone.utc)
-    run_id = f"{now:%Y%m%d-%H%M%S}_{app.base.MODEL_NAME.split('/')[-1]}"
+    run_id = f"{now:%Y%m%d-%H%M%S}_{app.MODEL_NAME.split('/')[-1]}"
     run_dir = RUNS_DIR / run_id
     run_dir.mkdir(parents=True)
     write_text(run_dir / "cases.jsonl", "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cases))
@@ -154,7 +154,7 @@ def create_run(app, args) -> Path:
         "modes": args.modes,
         "repeats": args.repeats,
         "case_ids": [c["id"] for c in cases],
-        "system_prompts": {m: app.base.get_system_prompt(m) for m in args.modes},
+        "system_prompts": {m: app.get_system_prompt(m, triage=True) for m in args.modes},
         "git_commit": git("rev-parse", "HEAD"),
         "git_dirty": git("status", "--porcelain", "--untracked-files=no") != "",
         "python": platform.python_version(),
@@ -210,7 +210,7 @@ def execute(app, run_dir: Path) -> bool:
     if changed:
         raise SystemExit(f"Cannot continue this run, these changed since it started: {', '.join(changed)}. Start a new run.")
 
-    app.base.Groq = MeteredClient
+    app.Groq = MeteredClient
     results_path = run_dir / "results.jsonl"
     done = {(r["case_id"], r["mode"], r["repeat"])
             for r in (read_jsonl(results_path) if results_path.exists() else []) if not r["error"]}
@@ -250,7 +250,7 @@ def main():
         write_report(args.report.resolve())
         return
     app = load_app()
-    if not app.base.GROQ_API_KEY:
+    if not app.GROQ_API_KEY:
         raise SystemExit("GROQ_API_KEY is missing. Set it in Project/.env")
     run_dir = args.resume.resolve() if args.resume else create_run(app, args)
     finished = execute(app, run_dir)

@@ -1,4 +1,4 @@
-"""Runs the README sample inputs through analyst_app.py and saves the real outputs.
+"""Runs the README sample inputs through app.py and saves the real outputs.
 
 Usage (from the Project/ folder, with GROQ_API_KEY set in .env):
     python experiments/run_samples.py
@@ -35,7 +35,7 @@ SAMPLES = [
 
 
 def load_app():
-    spec = importlib.util.spec_from_file_location("cti_analyst_app", PROJECT_ROOT / "app" / "agent" / "analyst_app.py")
+    spec = importlib.util.spec_from_file_location("cti_app", PROJECT_ROOT / "app" / "agent" / "app.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -43,7 +43,7 @@ def load_app():
 
 def run_all(app) -> str:
     lines = [f"# Sample outputs\n\nGenerated {datetime.now().isoformat(timespec='seconds')} "
-             f"with model `{app.base.MODEL_NAME}`.\n"]
+             f"with model `{app.MODEL_NAME}`.\n"]
     for title, text, modes in SAMPLES:
         lines.append(f"## {title}\n\n**Input:**\n> {text}\n")
         for mode in modes:

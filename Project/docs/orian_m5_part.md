@@ -1,5 +1,7 @@
 # M5 end-to-end integration (Orian's part)
 
+> **Status:** this was written before the merge. The analyst workflow is now part of `app/agent/app.py`, and `analyst_app.py` no longer exists. See the README for the current state.
+
 M5 asks to *demonstrate the complete workflow, error handling and reproducible execution* (due 10 Jan 2027). This covers Orian's part of the role split: the STIX tools, the triage table with analyst review, and the evaluation. It only changes `analyst_app.py` and `report_validator.py` and adds files. `app.py`, `validator.py`, `run_eval.py` and Shir's M5 work (Docker, `describe_error`, input checks in `app.py`) are not touched, and the branch was tested together with them.
 
 ## The complete workflow in one command

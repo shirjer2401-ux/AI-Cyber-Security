@@ -30,8 +30,8 @@ def workflow(monkeypatch, tmp_path):
 
 @pytest.fixture()
 def app():
-    module = _load("cti_analyst_app_m5", PROJECT_ROOT / "app" / "agent" / "analyst_app.py")
-    module.base.GROQ_API_KEY = "test-key"
+    module = _load("cti_analyst_app_m5", PROJECT_ROOT / "app" / "agent" / "app.py")
+    module.GROQ_API_KEY = "test-key"
     return module
 
 
@@ -90,15 +90,15 @@ def test_unknown_case_is_a_clear_error(workflow, monkeypatch, capsys):
 
 @pytest.mark.parametrize("text, message", [("   ", "empty"), ("x" * 9000, "too long")])
 def test_bad_input_is_stopped_before_any_request(app, monkeypatch, text, message):
-    monkeypatch.setattr(app.base, "Groq", None)  # any request would fail
+    monkeypatch.setattr(app, "Groq", None)  # any request would fail
     with pytest.raises(ValueError, match=message):
         app.analyze_cti(text, "full_agent")
 
 
 def test_missing_api_key_is_explained(app, monkeypatch):
-    monkeypatch.setattr(app.base, "GROQ_API_KEY", None)
+    monkeypatch.setattr(app, "GROQ_API_KEY", None)
     with pytest.raises(ValueError, match="GROQ_API_KEY"):
-        app.check_input("some text")
+        app.analyze_cti("some text", "full_agent")
 
 
 def test_rate_limit_message_says_when_to_try_again(app):
@@ -122,10 +122,10 @@ def test_failed_correction_round_keeps_the_filtered_report(app, monkeypatch):
             return answers.pop(0)
         raise groq.APIConnectionError(request=request)
 
-    monkeypatch.setattr(app.base, "Groq", lambda api_key=None: SimpleNamespace(chat=SimpleNamespace(
+    monkeypatch.setattr(app, "Groq", lambda api_key=None: SimpleNamespace(chat=SimpleNamespace(
         completions=SimpleNamespace(create=create))))
     result = app.analyze_cti(cti, "full_agent")
-    assert result["repair_error"] == "Could not connect to Groq. Check the internet connection."
+    assert result["repair_error"] == "Could not connect to Groq. Check your internet connection."
     assert "T1046" not in result["final_report"].split("### Automatic validation")[0]
 
 

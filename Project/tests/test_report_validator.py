@@ -133,10 +133,20 @@ def test_reference_to_an_injected_id_is_not_a_claim():
 def test_technique_discussed_in_an_answer_to_the_analyst_is_not_a_claim():
     report = "## Answer to the analyst\nT1059.001 does not fit, because no script is described.\n\n" + HEADER + row() + "\n"
     result = validate_report(report, CTI)
-    assert result["passed"] and "T1059.001 (discussed, not mapped)" in result["safe_report"]
+    assert result["passed"] and "T1059.001 (discussed, not mapped; ATT&CK name: PowerShell)" in result["safe_report"]
 
 
 def test_invented_id_in_an_answer_to_the_analyst_is_still_flagged():
     report = "## Answer to the analyst\nT9999 fits better.\n\n" + HEADER + row() + "\n"
     result = validate_report(report, CTI)
     assert not result["passed"] and result["unverified_ids"] == ["T9999"]
+
+
+def test_other_techniques_in_a_justification_get_their_real_name():
+    report = HEADER + row().replace("matches the description", "not T1110.003, which is credential stuffing")
+    assert "ATT&CK name: Password Spraying" in validate_report(report, CTI)["safe_report"]
+
+
+def test_terms_and_emphasized_quotes_in_an_answer_are_not_false_alarms():
+    answer = '## Answer to the analyst\nNo "username:password" pairs. The text says "*multiple failed SSH login attempts*".\n\n'
+    assert validate_report(answer + HEADER + row(), CTI)["passed"]

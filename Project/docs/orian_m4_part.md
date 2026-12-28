@@ -1,5 +1,7 @@
 # Proposal: STIX tools, triage, analyst review and evaluation (Orian's part)
 
+> **Status:** this was written before the merge. The analyst workflow is now part of `app/agent/app.py`, and `analyst_app.py` no longer exists. See the README for the current state.
+
 This is a proposal for review. It only adds files. `app.py`, the prompts, `validator.py`, `run_eval.py`, the saved results and the README are unchanged, and `analyst_app.py` uses them as they are.
 
 The scope follows the role split in M2: STIX tools with version and coverage, the triage table, the human-in-the-loop step, and the comparison experiments.

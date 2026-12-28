@@ -1,6 +1,6 @@
 """Runs the complete analyst workflow from the command line, without the browser.
 
-The steps are the same as in the Chainlit app (app/agent/analyst_app.py): input checks, the agent with
+The steps are the same as in the Chainlit app (app/agent/app.py): input checks, the agent with
 its STIX tools, mandatory validation, one correction round, the triage table, optional challenges and
 the analyst decision with its written reason.
 
@@ -174,8 +174,8 @@ def main() -> int:
             return 1
         mode, challenges = plan["mode"], plan["challenges"]
         decision, note = plan["decision"], plan["note"]
-        app.base.GROQ_API_KEY = app.base.GROQ_API_KEY or "offline-replay"
-        app.base.MODEL_NAME = plan["model"]
+        app.GROQ_API_KEY = app.GROQ_API_KEY or "offline-replay"
+        app.MODEL_NAME = plan["model"]
     else:
         if not args.note or not args.note.strip():
             parser.error("--note is required: every analyst decision needs a written reason")
@@ -195,7 +195,7 @@ def main() -> int:
         print("Warning: the STIX file differs from the committed version.", file=sys.stderr)
 
     calls: list = []
-    app.base.Groq = replay_client(recorded, calls) if (args.demo or args.replay) else recording_client(calls)
+    app.Groq = replay_client(recorded, calls) if (args.demo or args.replay) else recording_client(calls)
 
     now = datetime.now(timezone.utc)
     kind = "demo" if args.demo else "replay" if args.replay else "live"
@@ -209,7 +209,7 @@ def main() -> int:
         "run": kind,
         "started_utc": now.isoformat(timespec="seconds"),
         "replay_of": str(args.replay) if args.replay else ("workflow_demo (scripted answers)" if args.demo else None),
-        "model": app.base.MODEL_NAME,
+        "model": app.MODEL_NAME,
         "temperature": 0.1,
         "mode": mode,
         "challenges": challenges,

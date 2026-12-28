@@ -41,6 +41,8 @@ def test_rejected_ids_are_not_counted_as_reported():
 def test_cases_of_run_eval_can_be_used_too():
     cases = ev.load_cases(PROJECT_ROOT / "data" / "cti_samples" / "m4_test_cases.json")
     assert len(cases) == 8 and cases[1]["expected"] == [{"id": "T1046", "also_accept": []}]
+    assert [e["id"] for e in cases[5]["expected"]] == ["T1486", "T1490"]  # missing only in the 10-technique file
+    assert all(validate_technique_id(e["id"])["valid"] for c in cases for e in c["expected"])
 
 
 def test_outdated_ids_are_separated_from_invented_ones():

@@ -1,19 +1,19 @@
 # Architecture and threat model
 
-Describes the analyst workflow in `app/agent/analyst_app.py`, which runs on top of `app/agent/app.py`.
+Describes the app in `app/agent/app.py`.
 
 ## Data flow
 
 ```mermaid
 flowchart TD
-    A[Analyst pastes a CTI excerpt] --> B[Chainlit UI: analyst_app.py]
+    A[Analyst pastes a CTI excerpt] --> B[Chainlit chat: app.py]
     B --> C[Agent loop: app.py]
     C <--> D[Groq LLM]
     C <--> E[Read-only tools: attack_tools.py]
     E <--> F[(Local ATT&CK STIX file)]
     C --> G[Validation: report_validator.py]
     G -- problems found, one retry --> D
-    G -- confirmed rows only --> H[Triage table with quote and official description]
+    G -- rows that passed the check --> H[Triage table with quote and official description]
     H --> I{Analyst decision and written reason}
     I -- challenge --> D
     I -- approve, correct or reject --> J[(analyst_decisions.jsonl)]
@@ -25,8 +25,7 @@ The retry and the challenge return a new report, and that report is validated ag
 
 | Component | Responsibility |
 | :--- | :--- |
-| `app/agent/app.py` | Prompts, modes and the tool-calling loop |
-| `app/agent/analyst_app.py` | Triage format, correction round, tool display and analyst review |
+| `app/agent/app.py` | Prompts, modes, tool-calling loop, triage format, correction round, chat and analyst review |
 | `mitre/attack_tools.py` | Search, ID validation and tactic lookup in the local file |
 | `mitre/report_validator.py` | Checks ID, name, tactic, quote and justification of every row |
 | `data/enterprise-attack.json` | Enterprise ATT&CK v20.1, 706 active techniques |
@@ -41,4 +40,4 @@ The retry and the challenge return a new report, and that report is validated ag
 | Prompt injection in the report | Text in the report tries to change the instructions | The report is treated as data, the tools are read-only, and results are validated | The model can still be influenced. An injected mapping to a real technique with a quote could pass validation |
 | API key exposure | The key is pushed to the public repository | `.env` is ignored by Git, and only `.env.example` is shared | A key pasted into another file is not detected |
 | Blind trust by the analyst | The table is accepted without checking | A written reason is mandatory for every decision | A short or careless reason is accepted |
-| Sensitive report text | Report text leaves the computer | Only public reports should be used | The text is sent to Groq and saved in `analyst_decisions.jsonl`, which Git does not ignore |
+| Sensitive report text | Report text leaves the computer | Only public reports should be used | The text is sent to Groq and saved in `analyst_decisions.jsonl` on this computer. Git ignores the file |
