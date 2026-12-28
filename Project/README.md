@@ -158,6 +158,37 @@ Techniques the response lists as unmapped or NOT IN LOCAL DATASET are not counte
 
 ## M5 Updates: End-to-End Run, Error Handling & Reproducibility
 
+### Completed From Earlier Milestones
+
+| Planned in | Item | Where it is now |
+|---|---|---|
+| M1 | Docker setup | Dockerfile, docker-compose.yml |
+| M2 | STIX version and coverage limits | [STIX Dataset](#stix-dataset) below |
+| M3 | Sample of prompt_only mode | [Sample Output of prompt_only](#sample-output-of-prompt_only) below |
+
+Still open, planned for M6: the triage table, the recorded analyst decision, the architecture diagram and threat model, and 4-5 excerpts from public CTI reports with ground truth.
+
+Changes from the plan:
+
+- **AG2:** M1 and M2 planned to use AG2. The code calls the Groq API directly with its own tool-calling loop, and AG2 is not used.
+- **Model:** M2 named qwen/qwen3-32b. The implementation and all saved results use openai/gpt-oss-120b.
+
+### STIX Dataset
+
+data/enterprise-attack-mini.json is a curated subset of Enterprise ATT&CK v16.1 with 10 techniques. A real technique can therefore be reported as NOT IN LOCAL DATASET only because the subset does not contain it. Mobile and ICS techniques are not included.
+
+### Sample Output of prompt_only
+
+Real output for the input of M3 sample #1, copied from experiments/m4_results_20261227T100001Z.json (case TC01):
+
+| Technique ID | Technique Name | Tactic | Evidence Quote |
+|---|---|---|---|
+| T1110.001 | Password Guessing (Brute Force) | Credential Access | "The attacker performed multiple failed SSH login attempts against the external server to guess the root password." |
+| T1059.001 | PowerShell | Execution | "Later, the adversary executed a PowerShell script to download additional payloads." |
+| T1105 | Ingress Tool Transfer | Command and Control | "Later, the adversary executed a PowerShell script to download additional payloads." |
+
+The automated audit flagged this answer: both quotes are verbatim, but T1110.001 is not in the 10-technique file. It is a real and more specific technique, not an invented ID. This mode has no tools, so the model cannot know what the local file contains.
+
 ### Run From Scratch
 
 You need a Groq API key. Run all commands inside the Project/ directory.

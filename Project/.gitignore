@@ -5,3 +5,9 @@ __pycache__/
 *.pyc
 .DS_Store
 .chainlit/
+.files/
+.pytest_cache/
+
+# Contain pasted report text. Add a run on purpose with: git add -f <folder>
+experiments/analyst_decisions.jsonl
+experiments/workflow_runs/
