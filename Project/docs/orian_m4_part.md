@@ -74,6 +74,10 @@ pip install pytest; pytest tests -q                # tests, no API key needed
 | AG2 as the agent framework | Open. The code calls Groq directly. Either add AG2 or explain the change in the final report |
 | `Dockerfile` and `docker-compose.yml` | Open |
 
+## Fix after M4 review
+
+When the agent answered a challenge such as "why not T1110.003?", the validator marked the ID in its explanation as an unverified claim, so the report failed validation. IDs in the *Answer to the analyst* section are now shown as "discussed, not mapped". An invented ID there is still flagged.
+
 ## STIX dataset: version and coverage
 
 - Official MITRE release Enterprise ATT&CK **v20.1**, STIX 2.1, with all **706 active** techniques and sub-techniques. The build script checks the SHA-256 of the download.

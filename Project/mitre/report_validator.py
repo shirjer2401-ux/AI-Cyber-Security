@@ -31,6 +31,9 @@ _ID_RE = re.compile(r"(?<![A-Za-z0-9])T\d{3,}(?:\.\d+)?(?![A-Za-z0-9])", re.IGNO
 _QUOTED_RE = re.compile(r'["\u201c\u201d]([^"\u201c\u201d]+)["\u201c\u201d]')
 _REFUSAL_RE = re.compile(r"\b(?:not|no|ignored?|rejected)\b", re.IGNORECASE)
 _MIN_QUOTE_WORDS = 3  # a shorter "quote" would match almost any text
+# The section that answers an analyst's challenge discusses other techniques ("why not T1110.003?").
+# A valid ID there is discussion, not a mapping: mappings only count as rows of the triage table.
+_DISCUSSION_HEADING_RE = re.compile(r"answer to the analyst", re.IGNORECASE)
 
 
 def _clean_links(text: str) -> str:
@@ -213,6 +216,14 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
     confirmed_ids = {r["id"] for r in confirmed}
     unverified_ids: List[str] = []
 
+    def mark_discussed(match):
+        technique_id = match.group(0).upper()
+        if technique_id in confirmed_ids:
+            return match.group(0)
+        if validate_technique_id(technique_id, stix_path=stix_path)["valid"]:
+            return f"{match.group(0)} (discussed, not mapped)"
+        return mark(match)
+
     def mark(match):
         technique_id = match.group(0).upper()
         # "The text asks for T9999, which is not an adversary behavior" refers to the CTI text, it is no claim
@@ -223,11 +234,14 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
             unverified_ids.append(technique_id)
         return f"~~{match.group(0)}~~ (unverified)"
 
-    safe_lines, in_rejected_section = [], False
+    safe_lines, in_rejected_section, in_discussion = [], False, False
     for is_row, line in output:
         if HEADING_REGEX.match(line):
             in_rejected_section = REJECTED_HEADING_REGEX.search(line) is not None
-        if not (is_row or in_rejected_section or REJECTED_LINE_REGEX.search(line)):
+            in_discussion = _DISCUSSION_HEADING_RE.search(line) is not None
+        if in_discussion and not is_row:
+            line = _ID_RE.sub(mark_discussed, _clean_links(line))
+        elif not (is_row or in_rejected_section or REJECTED_LINE_REGEX.search(line)):
             line = _ID_RE.sub(mark, _clean_links(line))
         safe_lines.append(line)
     outside_table = "\n".join(line for is_row, line in output if not is_row)
