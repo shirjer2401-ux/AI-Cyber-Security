@@ -147,3 +147,18 @@ def test_hash_ignores_line_endings(tmp_path):
     (tmp_path / "a").write_bytes(b"x\r\ny\r\n")
     (tmp_path / "b").write_bytes(b"x\ny\n")
     assert ev.file_hash(tmp_path / "a") == ev.file_hash(tmp_path / "b")
+
+
+def test_scoring_is_the_same_for_discussed_techniques_in_every_mode():
+    from metrics import expand_variants, score_ids
+    text = "The attacker made more than 4,000 failed SSH login attempts."
+    report = ("## Confirmed Techniques\n\n| Technique ID | Technique Name | Evidence Quote | Justification |\n|---|---|---|---|\n"
+              '| T1110.001 | Password Guessing | "4,000 failed SSH login attempts" | not T1110.003, which needs many accounts |\n')
+    record = {"text": text, "raw_report": report, "tool_log": [], "confirmed_ids": ["T1110.001"]}
+    for mode in ("baseline", "prompt_only", "full_agent"):
+        assert [v["ids"] for v in expand_variants({**record, "mode": mode})] == [["T1110.001"]] * (2 if mode == "full_agent" else 1)
+    # A second row, and an ID outside a table, are still claims
+    more = report + '| T9999 | X | "failed SSH" | j |\n\nIt also shows T1021.004.\n'
+    assert expand_variants({**record, "mode": "baseline", "raw_report": more})[0]["ids"] == ["T1021.004", "T1110.001", "T9999"]
+    case = {"expected": [{"id": "T1110.001", "also_accept": ["T1110"]}], "optional": []}
+    assert score_ids(["T1110", "T1110.001", "T1046"], case) == {"correct": 1, "wrong": 1, "found": 1, "expected": 1}

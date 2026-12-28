@@ -5,6 +5,7 @@ from collections import defaultdict
 from typing import Dict, List, Optional
 
 from mitre.attack_tools import FULL_STIX_PATH, check_report_quotes, validate_technique_id, verify_quote_in_text
+from mitre.report_validator import mapped_ids_only
 from mitre.validator import validate_response
 
 VARIANTS = ("baseline", "prompt_only", "full_agent (before validation)", "full_agent")
@@ -23,16 +24,20 @@ def _family(technique_id: str) -> str:
 
 
 def score_ids(predicted: List[str], case: Dict, family: bool = False) -> Dict[str, int]:
-    """Counts for one report. Optional techniques are neither rewarded nor punished."""
+    """Counts for one report. Optional techniques are neither rewarded nor punished.
+
+    An expected technique is counted once, also when the report lists both T1110 and T1110.001 for it.
+    """
     convert = _family if family else (lambda t: t)
     accepted = [{convert(t) for t in [e["id"], *e["also_accept"]]} for e in case["expected"]]
     optional = {convert(t) for t in case["optional"]}
     predicted_set = {convert(p) for p in predicted}
     correct = {p for p in predicted_set if any(p in group for group in accepted)}
+    found = sum(bool(group & predicted_set) for group in accepted)
     return {
-        "correct": len(correct),
+        "correct": found,
         "wrong": len(predicted_set - correct - optional),
-        "found": sum(bool(group & predicted_set) for group in accepted),
+        "found": found,
         "expected": len(accepted),
     }
 
@@ -78,7 +83,8 @@ def _invented_quotes(report: str, cti_text: str, tool_log: List[Dict]) -> Dict[s
 def expand_variants(record: Dict) -> List[Dict]:
     """full_agent is scored twice, to separate what the model wrote from what validation removed."""
     # Only techniques that the report presents as mapped count, not IDs that it lists as rejected or unmapped
-    audit = validate_response(record["text"], record["raw_report"], FULL_STIX_PATH)
+    # A technique that a table row only discusses ("not T1110.003, because ...") is no mapping in any mode
+    audit = validate_response(record["text"], mapped_ids_only(record["raw_report"]), FULL_STIX_PATH)
     raw_ids = audit["confirmed_techniques"]
     raw = {**record, "ids": raw_ids, "without_quote": len(audit["techniques_without_verified_quote"]), "quote_counts": _invented_quotes(record["raw_report"], record["text"], record["tool_log"])}
     if record["mode"] != "full_agent":
@@ -238,7 +244,8 @@ def render_summary(config: Dict, metrics: Dict[str, Dict], records: List[Dict], 
         "- `full_agent` time includes tool calls and the correction round, in both columns. Waiting for API rate limits is excluded.",
         "- *Valid IDs* only means that the ID exists. Whether it is the right technique is measured by precision and "
         "*Unsupported mappings*.",
-        "- IDs that a report lists as rejected, unmapped or not in the dataset are not counted as reported.",
+        "- IDs that a report lists as rejected, unmapped or not in the dataset are not counted as reported. "
+        "The same is true for other techniques that are only discussed inside a table row.",
         "- *Correct abstention*: the report did not map the behavior whose evidence is missing or contradictory. "
         "Read it together with *Over-abstention*, because a model that never maps anything would score 100%.",
         "- *Mean F1 per case* averages the cases, and a correct 'no technique' answer scores 100%. "

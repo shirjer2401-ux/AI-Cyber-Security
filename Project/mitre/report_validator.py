@@ -157,6 +157,25 @@ def _fix_tactic(line: str, cells: List[str], columns: Dict[str, int], row: Dict)
     return "| " + " | ".join(fixed) + " |", note
 
 
+def mapped_ids_only(report: str) -> str:
+    """The report without the IDs that a table row mentions outside its ID and evidence columns."""
+    lines, columns = report.splitlines(), None
+    for n, line in enumerate(lines):
+        if "|" not in line:
+            columns = None
+        elif columns is None:
+            if n + 1 < len(lines) and _is_separator(lines[n + 1]):
+                found = _find_columns(_split_row(line))
+                columns = found if "id" in found else None
+        elif not _is_separator(line):
+            cells = _split_row(line)
+            if columns["id"] < len(cells) and _ID_RE.search(cells[columns["id"]]):
+                keep = {columns["id"], columns.get("quote")}
+                cells = [c if i in keep else _ID_RE.sub("", c) for i, c in enumerate(cells)]
+                lines[n] = "| " + " | ".join(cells) + " |"
+    return "\n".join(lines)
+
+
 def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH) -> Dict:
     """Checks every mapping and builds a version of the report that is safe to display.
 
