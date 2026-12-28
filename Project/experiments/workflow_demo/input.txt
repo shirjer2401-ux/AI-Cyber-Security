@@ -1,0 +1,1 @@
+The attacker made more than 4,000 failed SSH login attempts against the external server, trying common passwords for the root account.
