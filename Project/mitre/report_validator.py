@@ -166,6 +166,7 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
       unverified_ids      IDs claimed outside the confirmed rows. IDs that the report itself rejects
                           (e.g. under "Unmapped Behaviors") are refusals, not claims
       unverified_quotes   quotes outside the mapping table that are not in the CTI text
+      discussion_quotes   the same in the answer to the analyst. The answer may cite ATT&CK, so it is only a note
       corrections         tactics that were corrected
       safe_report         the report without rejected rows, with unverified IDs marked
     """
@@ -215,6 +216,7 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
 
     confirmed_ids = {r["id"] for r in confirmed}
     unverified_ids: List[str] = []
+    noted = set()  # discussed techniques that already have a note
 
     def mark_discussed(match):
         technique_id = match.group(0).upper()
@@ -223,12 +225,23 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
         if match.string[:match.start()].endswith("/"):  # part of a link
             return match.group(0)
         lookup = validate_technique_id(technique_id, stix_path=stix_path)
-        if lookup["valid"]:  # the model may describe it wrongly, so the real name is added
+        if lookup["valid"]:  # the model may name it wrongly, so the real name is added unless it is next to the ID
+            before = _words(match.string[:match.start()])
+            after = _words(match.string[match.end():])
+            name = _words(lookup["name"])
+            if before.endswith(name) or after.startswith(name):
+                if technique_id in noted:
+                    return match.group(0)
+                noted.add(technique_id)
+                return f"{match.group(0)} (discussed, not mapped)"
+            noted.add(technique_id)
             return f"{match.group(0)} (discussed, not mapped; ATT&CK name: {lookup['name']})"
         return mark(match)
 
     def mark(match):
         technique_id = match.group(0).upper()
+        if technique_id in noted:  # already discussed in the answer to the analyst
+            return mark_discussed(match)
         # "The text asks for T9999, which is not an adversary behavior" refers to the CTI text, it is no claim
         refused = technique_id in cti_text.upper() and _REFUSAL_RE.search(match.string)
         if technique_id in confirmed_ids or refused:
@@ -238,10 +251,13 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
         return f"~~{match.group(0)}~~ (unverified)"
 
     safe_lines, in_rejected_section, in_discussion = [], False, False
+    outside_table, discussion = [], []
     for is_row, line in output:
         if HEADING_REGEX.match(line):
             in_rejected_section = REJECTED_HEADING_REGEX.search(line) is not None
             in_discussion = _DISCUSSION_HEADING_RE.search(line) is not None
+        if not is_row:
+            (discussion if in_discussion else outside_table).append(line)
         if is_row:  # other techniques in the justification
             line = _ID_RE.sub(mark_discussed, line)
         elif in_discussion:
@@ -249,9 +265,15 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
         elif not (in_rejected_section or REJECTED_LINE_REGEX.search(line)):
             line = _ID_RE.sub(mark, _clean_links(line))
         safe_lines.append(line)
-    outside_table = "\n".join(line for is_row, line in output if not is_row)
-    unverified_quotes = [c["quote"] for c in check_report_quotes(outside_table, cti_text) if not c["found"]
-                         and len(c["quote"].split()) >= _MIN_QUOTE_WORDS]  # shorter ones are terms, not evidence
+
+    names = {_words(t["name"]) for t in _get_techniques(stix_path)}  # a quoted technique name is no evidence quote
+
+    def foreign_quotes(part: List[str]) -> List[str]:
+        return [c["quote"] for c in check_report_quotes("\n".join(part), cti_text) if not c["found"]
+                and _words(c["quote"]) not in names
+                and len(c["quote"].split()) >= _MIN_QUOTE_WORDS]  # shorter ones are terms, not evidence
+
+    unverified_quotes = foreign_quotes(outside_table)
 
     return {
         "passed": not (rejected or unverified_ids or unverified_quotes),
@@ -259,6 +281,7 @@ def validate_report(report: str, cti_text: str, stix_path: Path = FULL_STIX_PATH
         "rejected": rejected,
         "unverified_ids": unverified_ids,
         "unverified_quotes": unverified_quotes,
+        "discussion_quotes": foreign_quotes(discussion),
         "corrections": corrections,
         "safe_report": "\n".join(safe_lines),
     }
@@ -269,7 +292,7 @@ def list_problems(result: Dict) -> List[str]:
     problems = [f"{r['id']} {r['name']}: {'; '.join(r['problems'])}" for r in result["rejected"]]
     in_rejected = {r["id"] for r in result["rejected"]}
     problems += [
-        f"{i}: mentioned without a confirmed row in the Triage Table"
+        f"{i}: mentioned without a row in the Triage Table that passed the check"
         for i in result["unverified_ids"] if i not in in_rejected
     ]
     problems += [f'quote not found in the CTI text: "{q}"' for q in result["unverified_quotes"]]
@@ -305,6 +328,9 @@ def validation_summary(result: Dict, enforced: bool) -> str:
     problems = list_problems(result)
     if problems:
         lines += ["", "Problems found:"] + [f"- {p}" for p in problems]
+    if result.get("discussion_quotes"):
+        lines += ["", "Note: these quotes in the answer to the analyst are not from the CTI text (they may describe ATT&CK):"]
+        lines += [f'- "{q}"' for q in result["discussion_quotes"]]
     if result["corrections"]:
         lines += ["", "Corrected automatically:"] + [f"- {c}" for c in result["corrections"]]
     lines += [

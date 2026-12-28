@@ -30,7 +30,7 @@ def workflow(monkeypatch, tmp_path):
 
 @pytest.fixture()
 def app():
-    module = _load("cti_analyst_app_m5", PROJECT_ROOT / "app" / "agent" / "app.py")
+    module = _load("cti_app_m5", PROJECT_ROOT / "app" / "agent" / "app.py")
     module.GROQ_API_KEY = "test-key"
     return module
 

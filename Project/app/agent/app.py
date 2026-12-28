@@ -13,6 +13,7 @@ agent without them, so the M4 experiment keeps its 10-technique dataset and its 
 import hashlib
 import json
 import os
+import re
 import sys
 import traceback
 from datetime import datetime, timezone
@@ -323,7 +324,7 @@ def run_cti_agent_with_audit(text: str, mode: str, triage: bool = False) -> tupl
 
 def mark_as_proposed(answer: str) -> str:
     """The model titles its table "Confirmed Techniques", but nothing is confirmed before an analyst reviews it."""
-    return answer.replace("Confirmed Techniques", "Proposed Techniques (not reviewed yet)")
+    return re.sub(r"\bConfirmed Techniques\b", "Proposed Techniques (not reviewed yet)", answer, flags=re.IGNORECASE)
 
 
 # --- Analyst workflow (developed by Orian Reuven) ---

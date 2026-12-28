@@ -150,3 +150,23 @@ def test_other_techniques_in_a_justification_get_their_real_name():
 def test_terms_and_emphasized_quotes_in_an_answer_are_not_false_alarms():
     answer = '## Answer to the analyst\nNo "username:password" pairs. The text says "*multiple failed SSH login attempts*".\n\n'
     assert validate_report(answer + HEADER + row(), CTI)["passed"]
+
+
+def test_attack_definitions_quoted_in_an_answer_are_a_note_and_not_a_problem():
+    answer = ('## Answer to the analyst\nPassword Spraying (T1110.003) means "one password against many accounts". '
+              'T1110.003 is not Credential Stuffing.\n\n## Summary\nLogins failed.')
+    result = validate_report(answer, CTI)
+    assert result["passed"] and result["discussion_quotes"] == ["one password against many accounts"]
+    assert "Password Spraying (T1110.003 (discussed, not mapped))" in result["safe_report"]
+    assert "T1110.003 (discussed, not mapped; ATT&CK name: Password Spraying) is not" in result["safe_report"]
+    # Outside the answer an invented quote is still a problem
+    assert not validate_report('## Summary\nThe text says "every password was stolen".', CTI)["passed"]
+
+
+def test_quoted_technique_name_and_later_mention_of_a_discussed_technique_are_no_problems():
+    assert validate_report('## Summary\nThis matches "Data Encrypted for Impact".', CTI)["passed"]
+    answer = "## Answer to the analyst\nT1595 does not fit.\n\n## Summary\nThe scan was considered as T1595."
+    result = validate_report(answer, CTI)
+    assert result["passed"] and result["safe_report"].count("discussed, not mapped") == 2
+    # Without the discussion the same sentence is an unsupported claim
+    assert validate_report("## Summary\nThe scan was T1595.", CTI)["unverified_ids"] == ["T1595"]
