@@ -268,6 +268,11 @@ def run_cti_agent_with_audit(text: str, mode: str) -> tuple[str, dict]:
     return final_answer, audit
 
 
+def mark_as_proposed(answer: str) -> str:
+    """The model titles its table "Confirmed Techniques", but nothing is confirmed before an analyst reviews it."""
+    return answer.replace("Confirmed Techniques", "Proposed Techniques (not reviewed yet)")
+
+
 def run_cti_agent(text: str, mode: str) -> str:
     """Backward-compatible wrapper returning only the final text response."""
     final_answer, _ = run_cti_agent_with_audit(text, mode)
@@ -324,7 +329,7 @@ async def on_message(message: cl.Message):
 
     try:
         final_reply, _ = await cl.make_async(run_cti_agent_with_audit)(text, mode)
-        status_msg.content = f"**Mode:** `{mode}`\n\n{final_reply}"
+        status_msg.content = f"**Mode:** `{mode}`\n\n{mark_as_proposed(final_reply)}"
         await status_msg.update()
     except Exception as e:
         traceback.print_exc()  # full technical details go to the terminal only

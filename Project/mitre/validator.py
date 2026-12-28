@@ -89,18 +89,20 @@ def is_verbatim(quote: str, norm_source: str) -> bool:
     return bool(parts) and all(p in norm_source for p in parts)
 
 
-def _ids_with_evidence(section: str, norm_source: str) -> set[str]:
-    """IDs followed (before the next ID) by at least one verbatim quote."""
+def _evidence_by_id(section: str, norm_source: str) -> dict[str, str]:
+    """Maps each ID to the first verbatim quote that follows it (before the next ID)."""
     matches = list(TECHNIQUE_REGEX.finditer(section))
-    supported: set[str] = set()
+    evidence: dict[str, str] = {}
     for i, m in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(section)
         segment = section[m.end():end]
         candidates = [q.group(1) for q in QUOTE_REGEX.finditer(segment)]
         candidates += segment.split("|")  # unquoted table cells
-        if any(len(_normalize_text(c)) >= 8 and is_verbatim(c, norm_source) for c in candidates):
-            supported.add(m.group(0).upper())
-    return supported
+        for c in candidates:
+            if len(_normalize_text(c)) >= 8 and is_verbatim(c, norm_source):
+                evidence.setdefault(m.group(0).upper(), re.sub(r"\*+|`", "", c).strip(" \"“”״"))
+                break
+    return evidence
 
 
 def _extract_table_quotes(response_text: str) -> list[str]:
@@ -158,8 +160,18 @@ def validate_response(
     confirmed_ids = sorted(extract_confirmed_ids(response_text))
     valid_ids = [tid for tid in confirmed_ids if tid in techniques_db]
     invalid_ids = [tid for tid in confirmed_ids if tid not in techniques_db]
-    supported = _ids_with_evidence(section, norm_source)
-    missing_evidence = [tid for tid in confirmed_ids if tid not in supported]
+    evidence = _evidence_by_id(section, norm_source)
+    missing_evidence = [tid for tid in confirmed_ids if tid not in evidence]
+    # Code cannot judge meaning, so the analyst gets each quote next to the description in the local STIX file.
+    review_items = [
+        {
+            "id": tid,
+            "name": techniques_db[tid]["name"],
+            "quote": evidence[tid],
+            "stix_description": techniques_db[tid]["description"],
+        }
+        for tid in valid_ids if tid in evidence
+    ]
 
     # With nothing confirmed there is no evidence quote to check.
     quotes = extract_quotes(section) if confirmed_ids else []
@@ -184,6 +196,7 @@ def validate_response(
         "valid_techniques": valid_ids,
         "invalid_or_missing_techniques": invalid_ids,
         "techniques_without_verified_quote": missing_evidence,
+        "review_items": review_items,
         "quotes_checked": len(quotes),
         "verified_quotes": verified_quotes,
         "unverified_quotes": unverified_quotes,
@@ -191,7 +204,12 @@ def validate_response(
 
 
 def format_validation_banner(report: dict[str, Any]) -> str:
-    status = "PASSED" if report["passed"] else "FAILED / FLAGGED"
+    if not report["passed"]:
+        status = "PROBLEMS FOUND - DO NOT USE WITHOUT CORRECTION"
+    elif report["confirmed_techniques"]:
+        status = "AUTOMATIC CHECK PASSED - WAITING FOR ANALYST REVIEW"
+    else:
+        status = "NO TECHNIQUE MAPPED - WAITING FOR ANALYST REVIEW"
     lines = [
         "---",
         f"**Automated Grounding Audit:** `{status}` (STIX local techniques: {report['stix_dataset_count']})",
@@ -214,4 +232,20 @@ def format_validation_banner(report: dict[str, Any]) -> str:
     if report["unverified_quotes"]:
         joined = " | ".join(report["unverified_quotes"])
         lines.append(f"- **Flagged quotes (not found in CTI input):** {joined}")
+    if report["review_items"]:
+        lines += [
+            "",
+            "**For the analyst: does each quote really describe the technique?**",
+            "",
+            "| Technique | Quote from the report | Description in the local STIX file |",
+            "|---|---|---|",
+        ]
+        for item in report["review_items"]:
+            cells = (f"{item['id']} {item['name']}", item["quote"], item["stix_description"])
+            lines.append("| " + " | ".join(c.replace("|", "\\|").replace("\n", " ") for c in cells) + " |")
+    lines += [
+        "",
+        "_The automatic check covers IDs and quotes only. It cannot tell whether a technique fits the behavior "
+        "or whether a technique was missed._",
+    ]
     return "\n".join(lines)

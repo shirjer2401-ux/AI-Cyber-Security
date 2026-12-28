@@ -147,6 +147,8 @@ The runner waits 20 seconds between cases to stay under the Groq rate limit, so 
 
 Techniques the response lists as unmapped or NOT IN LOCAL DATASET are not counted as asserted. The audit does not check that a technique fits the described behavior, so analyst review is still required.
 
+Since M5 the result is never shown as confirmed. A response without problems is marked AUTOMATIC CHECK PASSED - WAITING FOR ANALYST REVIEW, and each quote is shown next to the technique description in the local STIX file so the analyst can compare them. In the saved M4 results the same status is called PASSED.
+
 ### Saved M4 Experiment Artifacts (experiments/)
 
 - experiments/summary.md – Latest evaluation table, regenerated on every run.
