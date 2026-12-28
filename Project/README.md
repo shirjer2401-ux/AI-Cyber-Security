@@ -226,7 +226,7 @@ Still open: 4-5 excerpts from public CTI reports with ground truth (M2).
 
 Changes from the plan:
 
-- **AG2:** M1 and M2 planned to use AG2. The code calls the Groq API directly with its own tool-calling loop, and AG2 is not used.
+- **AG2:** M1 and M2 planned to use AG2. The code calls the Groq API directly with its own tool-calling loop, and AG2 is not used. The lecturer approved the change. The comparison and the implementation are described in [docs/architecture.md](docs/architecture.md#change-from-the-plan-groq-tool-calling-instead-of-ag2).
 - **Model:** M2 named qwen/qwen3-32b. The implementation and all saved results use openai/gpt-oss-120b.
 
 ### STIX Datasets

@@ -30,6 +30,27 @@ The retry and the challenge return a new report, and that report is validated ag
 | `mitre/report_validator.py` | Checks ID, name, tactic, quote and justification of every row |
 | `data/enterprise-attack.json` | Enterprise ATT&CK v20.1, 706 active techniques |
 
+## Change from the plan: Groq tool calling instead of AG2
+
+M1 and M2 planned an agent built with AG2 and Chainlit. The project calls the Groq API directly, and the agent loop is written in `app/agent/app.py`. The lecturer approved this change. The planned steps stay the same: read the report, extract concrete actions, check them with the local tools, and show a quote for every technique.
+
+| Agent capability | How it is implemented |
+| :--- | :--- |
+| Choosing a tool | The model receives the descriptions of three tools (`TOOL_SCHEMAS`) and decides by itself whether to call one, and which (`tool_choice="auto"`) |
+| Running a tool | The code runs only functions from a fixed list, adds the result to the conversation and asks the model again. There are at most 6 steps, and in the last one the model must write the report without tools |
+| Errors in a tool call | An unknown tool or wrong arguments do not stop the run. The error is returned to the model, which can try again |
+| Errors of the API | A missing or wrong key, a rate limit, a timeout and a connection problem each give a clear message (`describe_error`) |
+| Checking the answer | The model cannot skip this step: `report_validator.py` checks every row. A report with problems goes back to the model once, and rows that still fail are removed |
+| Human control | Nothing is final before the analyst approves, corrects or rejects it with a written reason. The analyst can also challenge the agent up to 3 times |
+| Traceability | Every tool call is shown in the chat, and `run_workflow.py` records every model request, so a run can be repeated offline |
+
+| | Direct tool calling | AG2 |
+| :--- | :--- | :--- |
+| Advantage | The whole loop is visible in one file, and each step can be tested with a fake client | Ready-made agents, conversations between agents and human input |
+| Disadvantage | The loop, the limits and the error handling had to be written and tested in this project | Another dependency and another layer between the code and the model |
+
+The task needs one agent with three read-only tools, so conversations between several agents are not used.
+
 ## Threat model
 
 | Risk | What can happen | Mitigation | What remains |
