@@ -238,3 +238,8 @@ def test_corrected_list_accepts_only_active_techniques(app_module):
 def test_correction_asks_again_until_the_ids_are_real(app_module, monkeypatch):
     logged, sent = _review(app_module, monkeypatch, ["correct"], ["wrong technique", "T9999", "T1046"])
     assert len(logged) == 1 and "T1046 Network Service Discovery" in sent[-1]
+
+
+def test_html_line_breaks_are_not_shown_as_text(app_module):
+    shown = app_module.mark_as_proposed("**Confirmed Techniques**\n| auth.log<br>• IDS<BR/>x |\n| next |")
+    assert shown == "**Proposed Techniques (not reviewed yet)**\n| auth.log • IDS x |\n| next |"

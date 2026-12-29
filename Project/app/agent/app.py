@@ -324,6 +324,7 @@ def run_cti_agent_with_audit(text: str, mode: str, triage: bool = False) -> tupl
 
 def mark_as_proposed(answer: str) -> str:
     """The model titles its table "Confirmed Techniques", but nothing is confirmed before an analyst reviews it."""
+    answer = re.sub(r"\s*<br\s*/?>\s*", " ", answer, flags=re.IGNORECASE)  # the chat would show the tag as text
     return re.sub(r"\bConfirmed Techniques\b", "Proposed Techniques (not reviewed yet)", answer, flags=re.IGNORECASE)
 
 
