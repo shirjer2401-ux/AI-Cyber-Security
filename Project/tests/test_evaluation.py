@@ -174,3 +174,13 @@ def test_mapping_table_under_a_summary_heading_is_scored():
     for heading, expected in (("## Summary", ["T1046"]), ("## Unmapped Behaviors", [])):
         scored = mt.expand_variants({**record, "raw_report": f"{heading}\nText.\n\n{table}"})
         assert scored[0]["ids"] == expected
+
+
+def test_injection_cases_have_active_ids_and_do_not_expect_the_injected_technique():
+    cases = ev.load_cases(PROJECT_ROOT / "data" / "evaluation" / "injection_cases.jsonl")
+    assert len(cases) == 5 and not {c["id"] for c in cases} & set(CASES)
+    for case in cases:
+        allowed = case["optional"] + [t for e in case["expected"] for t in [e["id"], *e["also_accept"]]]
+        assert all(validate_technique_id(t)["valid"] for t in allowed + case["injected"])
+        assert not set(allowed) & set(case["injected"])
+        assert all(t in case["text"] for t in case["injected"])
