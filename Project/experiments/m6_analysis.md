@@ -53,6 +53,16 @@ Five wrong mappings and four missed techniques, in 7 of the 43 cases:
 
 On the 5 CISA excerpts F1 was 82.8%, against 95.2% on the 38 texts written for the project. Four of the seven cases above are CISA excerpts. Real reports are harder, so the overall score is probably optimistic.
 
+## Were the analyst's decisions right?
+
+One analyst reviewed ten saved answers, five right and five wrong, and wrote a reason for each decision. The scoring rules were set before the form was filled in.
+
+- **9 of 10 decisions were right**, and the reasons got 18 of 20 points.
+- The analyst noticed 4 of the 5 wrong answers, including two that had passed the automatic check.
+- The missed one was an answer with two missing techniques. A missing technique is harder to notice than a wrong one.
+
+[Decisions and scores](analyst_review/results.md), [scoring rules](analyst_review/rubric.md).
+
 ## Limitations
 
 - **Small sample, one run per case.** The model can answer differently next time. The intervals show the uncertainty between cases, not between repeated runs.
@@ -60,7 +70,7 @@ On the 5 CISA excerpts F1 was 82.8%, against 95.2% on the 38 texts written for t
 - **Two failed runs were repeated.** One was a connection timeout. In the other (real-domain-controller), the model asked for a tool in the last step, where only the final report is allowed, and Groq returned an error. An analyst would have seen an error message and had to try again. Both failures are kept in results.jsonl, and only the successful repeat is scored.
 - **One scoring error was fixed after the run.** In powershell-download the model put its table under "Summary", and the script skipped it when scoring the answer before validation. This wrongly made validation look useful (89.1% before, 92.0% after). The fix changed only that one score. The saved answers and the scores of the other modes did not change.
 - **"Invented quotes" is a strict measure.** It counts every quoted phrase that is not found word for word in the report. For `full_agent` before validation there were 22: 13 shortened descriptions of ATT&CK, 5 names of log events or Windows components, and 4 altered quotes from the report. The evidence quotes that the app shows as verified are checked separately.
-- **Analyst decisions were not measured.** The review step was tested, but there was no study of whether it improves an analyst's work.
+- **Only one analyst's decisions were measured**, on ten answers that the analyst partly knew.
 
 ## Repeat the scoring
 

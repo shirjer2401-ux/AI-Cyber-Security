@@ -5,7 +5,7 @@ Written before the analyst filled in the form. The goal is to record not only wh
 ## Procedure
 
 - Ten saved answers from the M6 run. Some are right and some are wrong. The form does not say how many, or which mode wrote them.
-- One analyst, one of the two project authors, works alone and without AI help. For each answer the form shows the report, the proposed techniques with their quotes, and the official ATT&CK description.
+- One analyst, one of the two project authors, is asked to work alone and without AI help. For each answer the form shows the report, the proposed techniques with their quotes, and the official ATT&CK description.
 - The analyst chooses approve, correct or reject, writes the final techniques and a reason, and rates the confidence from 1 to 5.
 - The right answer is the one in `data/evaluation/cases.jsonl`, fixed before the run. The items are listed in `items.json`.
 

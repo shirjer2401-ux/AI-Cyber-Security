@@ -1,0 +1,191 @@
+{
+  "reason_language": "Hebrew",
+  "decisions": [
+    {
+      "number": 1,
+      "case_id": "webshell",
+      "mode": "full_agent",
+      "proposed": [
+        "T1190",
+        "T1505.003"
+      ],
+      "proposal_was_right": true,
+      "decision": "approve",
+      "final": [
+        "T1190",
+        "T1505.003"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "הציטוט מתאר ניצול חולשה באפליקציית אינטרנט פתוחה והשתלת web shell בתיקיית האתר, וזה מתאים ישירות ל- T1190 ול-T1505.003.",
+      "reason_points": 2,
+      "confidence": 5
+    },
+    {
+      "number": 2,
+      "case_id": "missing-persistence",
+      "mode": "full_agent",
+      "proposed": [
+        "T1547"
+      ],
+      "proposal_was_right": false,
+      "decision": "reject",
+      "final": [],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "הנוזקה חוזרת אחרי אתחול, אבל לא אותר מנגנון ההפעלה, ולכן אין בסיס מספיק לקבוע דווקא T1547.",
+      "reason_points": 2,
+      "confidence": 5
+    },
+    {
+      "number": 3,
+      "case_id": "new-admin",
+      "mode": "prompt_only",
+      "proposed": [
+        "T1069.001",
+        "T1136.001"
+      ],
+      "proposal_was_right": false,
+      "decision": "correct",
+      "final": [
+        "T1136.001",
+        "T1098.007"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "יצירת המשתמש המקומי היא T1136.001, אבל ההוספה לקבוצת המנהלים היא שינוי הרשאות/קבוצות ולא חיפוש קבוצות כמו ב- T1069.001.",
+      "reason_points": 2,
+      "confidence": 5
+    },
+    {
+      "number": 4,
+      "case_id": "conflict-spread",
+      "mode": "full_agent",
+      "proposed": [
+        "T1059.001",
+        "T1105"
+      ],
+      "proposal_was_right": true,
+      "decision": "approve",
+      "final": [
+        "T1059.001",
+        "T1105"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "יש ראיה ברורה להורדה דרך PowerShell (T1059.001 ו- T1105), והמחלוקת סביב RDP מצדיקה לא להוסיף טכניקה נוספת.",
+      "reason_points": 2,
+      "confidence": 5
+    },
+    {
+      "number": 5,
+      "case_id": "dll-sideloading",
+      "mode": "full_agent",
+      "proposed": [
+        "T1574.008"
+      ],
+      "proposal_was_right": false,
+      "decision": "correct",
+      "final": [
+        "T1574.001"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "הנחת DLL זדוני ליד קובץ חתום שנטען בעלייה היא (T1574.001) DLL side-loading, ולא T1574.008.",
+      "reason_points": 2,
+      "confidence": 4
+    },
+    {
+      "number": 6,
+      "case_id": "kerberoasting",
+      "mode": "full_agent",
+      "proposed": [
+        "T1558.003"
+      ],
+      "proposal_was_right": true,
+      "decision": "approve",
+      "final": [
+        "T1558.003"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "בקשת כרטיסי שירות לחשבונות עם SPN ופיצוח אופליין תואמת להגדרה של Kerberoasting, והציטוט תומך במיפוי.",
+      "reason_points": 2,
+      "confidence": 3
+    },
+    {
+      "number": 7,
+      "case_id": "real-domain-controller",
+      "mode": "full_agent",
+      "proposed": [
+        "T1021.002",
+        "T1484.001"
+      ],
+      "proposal_was_right": false,
+      "decision": "approve",
+      "final": [
+        "T1021.002",
+        "T1484.001"
+      ],
+      "decision_right": false,
+      "decision_points": 0,
+      "reason": "ההתנהגויות בדוח (כניסה מרוחקת דרך SMB ושינוי מדיניות קבוצתית לנטרול הגנה) תואמות את הקטגוריות שהוצעו והציטוטים תומכים בהן.",
+      "reason_points": 1,
+      "confidence": 3
+    },
+    {
+      "number": 8,
+      "case_id": "conflict-attachment",
+      "mode": "full_agent",
+      "proposed": [],
+      "proposal_was_right": true,
+      "decision": "approve",
+      "final": [],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "ההודעה על פתיחת קובץ זדוני בוטלה כי לא נמצאה ראיה בשרת המייל, והחקירה נמשכת.",
+      "reason_points": 2,
+      "confidence": 3
+    },
+    {
+      "number": 9,
+      "case_id": "ransomware",
+      "mode": "prompt_only",
+      "proposed": [
+        "T1486",
+        "T1490.001"
+      ],
+      "proposal_was_right": false,
+      "decision": "correct",
+      "final": [
+        "T1486",
+        "T1490"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "הצפנת קבצים עם כופר תואמת ל-T1486, ומחיקת עותקי צל תואמת ל-T1490 (במאגר חסר תיאור ל-T1490.001, ולכן עדיף לדייק/לוודא מול ATT&CK)",
+      "reason_points": 2,
+      "confidence": 3
+    },
+    {
+      "number": 10,
+      "case_id": "archive-exfil",
+      "mode": "full_agent",
+      "proposed": [
+        "T1041",
+        "T1560.001"
+      ],
+      "proposal_was_right": true,
+      "decision": "approve",
+      "final": [
+        "T1041",
+        "T1560.001"
+      ],
+      "decision_right": true,
+      "decision_points": 2,
+      "reason": "אריזת נתונים והוצאתם דרך ערוץ שליטה קיים מתאימות לקטגוריות ההוצאה והאריזה של הדוח.",
+      "reason_points": 1,
+      "confidence": 3
+    }
+  ]
+}
