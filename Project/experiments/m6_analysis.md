@@ -2,7 +2,7 @@
 
 43 cases, three modes, one run each (129 runs), 29-31 December 2026. Model `openai/gpt-oss-120b`, ATT&CK v20.1.
 All numbers come from [the saved run](runs/20261229-105927_gpt-oss-120b/summary.md), which also lists every case. The expected answers were fixed before the results were seen.
-The run files name commit 8e83d4a. In this repository the same code is commit 8d7df58, because the commits were renumbered before publishing.
+The run files name commit 8e83d4a. In this repository the same code is commit 348dfc7, because the commits were renumbered before publishing.
 
 ## Main results
 
