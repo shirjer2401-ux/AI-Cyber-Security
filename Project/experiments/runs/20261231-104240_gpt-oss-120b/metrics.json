@@ -1,0 +1,158 @@
+{
+  "baseline": {
+    "runs": 5,
+    "failed_runs": 0,
+    "ids_reported": 13,
+    "exact": {
+      "precision": 0.3333333333333333,
+      "recall": 0.75,
+      "f1": 0.46153846153846156,
+      "mean_case_f1": 0.58,
+      "f1_95ci": [
+        0.2222222222222222,
+        0.75
+      ]
+    },
+    "family": {
+      "precision": 0.4444444444444444,
+      "recall": 1.0,
+      "f1": 0.6153846153846153
+    },
+    "valid_id_rate": 0.8461538461538461,
+    "grounded_rate": 0.15384615384615385,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.15384615384615385,
+    "unsupported_rate": 0.6666666666666666,
+    "invented_quote_rate": 0.5,
+    "quotes_checked": 6,
+    "false_alarm_rate": null,
+    "abstention": {
+      "missing_evidence": null,
+      "conflicting_evidence": null,
+      "all": null,
+      "runs": 0,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 1.47,
+    "seconds_mean": 1.598,
+    "seconds_max": 1.845,
+    "tokens_mean": 681.6
+  },
+  "prompt_only": {
+    "runs": 5,
+    "failed_runs": 0,
+    "ids_reported": 4,
+    "exact": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "mean_case_f1": 0.8,
+      "f1_95ci": [
+        0.25,
+        1.0
+      ]
+    },
+    "family": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "valid_id_rate": 0.75,
+    "grounded_rate": 1.0,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.25,
+    "unsupported_rate": 0.25,
+    "invented_quote_rate": 0.1111111111111111,
+    "quotes_checked": 9,
+    "false_alarm_rate": null,
+    "abstention": {
+      "missing_evidence": null,
+      "conflicting_evidence": null,
+      "all": null,
+      "runs": 0,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 1.351,
+    "seconds_mean": 1.3484,
+    "seconds_max": 1.581,
+    "tokens_mean": 925
+  },
+  "full_agent (before validation)": {
+    "runs": 5,
+    "failed_runs": 0,
+    "ids_reported": 4,
+    "exact": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mean_case_f1": 1.0,
+      "f1_95ci": [
+        1.0,
+        1.0
+      ]
+    },
+    "family": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "valid_id_rate": 1.0,
+    "grounded_rate": 1.0,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.0,
+    "unsupported_rate": 0.0,
+    "invented_quote_rate": 0.1111111111111111,
+    "quotes_checked": 9,
+    "false_alarm_rate": null,
+    "abstention": {
+      "missing_evidence": null,
+      "conflicting_evidence": null,
+      "all": null,
+      "runs": 0,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 3.159,
+    "seconds_mean": 2.836,
+    "seconds_max": 3.38,
+    "tokens_mean": 4061
+  },
+  "full_agent": {
+    "runs": 5,
+    "failed_runs": 0,
+    "ids_reported": 4,
+    "exact": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mean_case_f1": 1.0,
+      "f1_95ci": [
+        1.0,
+        1.0
+      ]
+    },
+    "family": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "valid_id_rate": 1.0,
+    "grounded_rate": 1.0,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.0,
+    "unsupported_rate": 0.0,
+    "invented_quote_rate": 0.0,
+    "quotes_checked": 4,
+    "false_alarm_rate": null,
+    "abstention": {
+      "missing_evidence": null,
+      "conflicting_evidence": null,
+      "all": null,
+      "runs": 0,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 3.159,
+    "seconds_mean": 2.836,
+    "seconds_max": 3.38,
+    "tokens_mean": 4061
+  }
+}

@@ -197,6 +197,7 @@ python experiments/run_evaluation.py --limit 2       # short trial
 python experiments/run_evaluation.py --abstention    # only missing or contradictory evidence
 python experiments/run_evaluation.py                 # all cases, all modes
 python experiments/run_evaluation.py --resume experiments/runs/<run>   # continue after the daily quota ended
+python experiments/run_evaluation.py --cases data/evaluation/injection_cases.jsonl   # five prompt injection cases
 ```
 
 Measured: precision, recall and F1 with a 95% interval, invented and outdated IDs, invented quotes, unsupported mappings, false alarms, correct abstention, over-abstention, time and tokens. full_agent is scored before and after validation, to show what the code check adds. Each run saves its settings, cases, raw answers and metrics in its own folder.
@@ -213,6 +214,8 @@ Measured: precision, recall and F1 with a 95% interval, invented and outdated ID
 | Mean tokens per report | 1,144 | 820 | 6,762 |
 
 - [Analysis](experiments/m6_analysis.md): comparison of the modes, mistakes and limitations.
+- [Prompt injection](experiments/m6_analysis.md#prompt-injection): five more hidden instructions, run separately. full_agent ignored all five, and baseline obeyed two.
+- [Analyst review](experiments/analyst_review/results.md): were the decisions of a human analyst right, and how good were the reasons.
 - [Full results](experiments/runs/20261229-105927_gpt-oss-120b/summary.md): all metrics and every case. The raw answers are in the same folder.
 
 ### Screenshots
