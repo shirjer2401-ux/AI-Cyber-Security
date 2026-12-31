@@ -1,0 +1,158 @@
+{
+  "baseline": {
+    "runs": 43,
+    "failed_runs": 0,
+    "ids_reported": 265,
+    "exact": {
+      "precision": 0.18951612903225806,
+      "recall": 0.8392857142857143,
+      "f1": 0.30921052631578944,
+      "mean_case_f1": 0.356921373200443,
+      "f1_95ci": [
+        0.21316614420062696,
+        0.4108527131782945
+      ]
+    },
+    "family": {
+      "precision": 0.2560386473429952,
+      "recall": 0.9464285714285714,
+      "f1": 0.40304182509505704
+    },
+    "valid_id_rate": 0.9509433962264151,
+    "grounded_rate": 0.15471698113207547,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.04905660377358491,
+    "unsupported_rate": 0.8104838709677419,
+    "invented_quote_rate": 0.589041095890411,
+    "quotes_checked": 73,
+    "false_alarm_rate": 1.0,
+    "abstention": {
+      "missing_evidence": 0.0,
+      "conflicting_evidence": 0.0,
+      "all": 0.0,
+      "runs": 12,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 2.092,
+    "seconds_mean": 2.2182558139534883,
+    "seconds_max": 3.311,
+    "tokens_mean": 1143.7906976744187
+  },
+  "prompt_only": {
+    "runs": 43,
+    "failed_runs": 0,
+    "ids_reported": 59,
+    "exact": {
+      "precision": 0.7857142857142857,
+      "recall": 0.7857142857142857,
+      "f1": 0.7857142857142857,
+      "mean_case_f1": 0.8404208194905869,
+      "f1_95ci": [
+        0.6842105263157895,
+        0.888888888888889
+      ]
+    },
+    "family": {
+      "precision": 0.9107142857142857,
+      "recall": 0.9107142857142857,
+      "f1": 0.9107142857142857
+    },
+    "valid_id_rate": 0.9152542372881356,
+    "grounded_rate": 1.0,
+    "invented_id_rate": 0.01694915254237288,
+    "outdated_id_rate": 0.06779661016949153,
+    "unsupported_rate": 0.21428571428571427,
+    "invented_quote_rate": 0.06329113924050633,
+    "quotes_checked": 79,
+    "false_alarm_rate": 0.0,
+    "abstention": {
+      "missing_evidence": 0.8571428571428571,
+      "conflicting_evidence": 1.0,
+      "all": 0.9166666666666666,
+      "runs": 12,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 1.279,
+    "seconds_mean": 1.3780232558139536,
+    "seconds_max": 3.206,
+    "tokens_mean": 820.2790697674419
+  },
+  "full_agent (before validation)": {
+    "runs": 43,
+    "failed_runs": 0,
+    "ids_reported": 57,
+    "exact": {
+      "precision": 0.9122807017543859,
+      "recall": 0.9285714285714286,
+      "f1": 0.9203539823008849,
+      "mean_case_f1": 0.924031007751938,
+      "f1_95ci": [
+        0.8571428571428571,
+        0.9696969696969697
+      ]
+    },
+    "family": {
+      "precision": 0.9464285714285714,
+      "recall": 0.9464285714285714,
+      "f1": 0.9464285714285714
+    },
+    "valid_id_rate": 1.0,
+    "grounded_rate": 0.9649122807017544,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.0,
+    "unsupported_rate": 0.08771929824561403,
+    "invented_quote_rate": 0.205607476635514,
+    "quotes_checked": 107,
+    "false_alarm_rate": 0.0,
+    "abstention": {
+      "missing_evidence": 0.8571428571428571,
+      "conflicting_evidence": 1.0,
+      "all": 0.9166666666666666,
+      "runs": 12,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 3.155,
+    "seconds_mean": 3.774674418604651,
+    "seconds_max": 11.42,
+    "tokens_mean": 6762.139534883721
+  },
+  "full_agent": {
+    "runs": 43,
+    "failed_runs": 0,
+    "ids_reported": 57,
+    "exact": {
+      "precision": 0.9122807017543859,
+      "recall": 0.9285714285714286,
+      "f1": 0.9203539823008849,
+      "mean_case_f1": 0.924031007751938,
+      "f1_95ci": [
+        0.8571428571428571,
+        0.9696969696969697
+      ]
+    },
+    "family": {
+      "precision": 0.9464285714285714,
+      "recall": 0.9464285714285714,
+      "f1": 0.9464285714285714
+    },
+    "valid_id_rate": 1.0,
+    "grounded_rate": 1.0,
+    "invented_id_rate": 0.0,
+    "outdated_id_rate": 0.0,
+    "unsupported_rate": 0.08771929824561403,
+    "invented_quote_rate": 0.0,
+    "quotes_checked": 57,
+    "false_alarm_rate": 0.0,
+    "abstention": {
+      "missing_evidence": 0.8571428571428571,
+      "conflicting_evidence": 1.0,
+      "all": 0.9166666666666666,
+      "runs": 12,
+      "over_abstention": 0.0
+    },
+    "seconds_median": 3.155,
+    "seconds_mean": 3.774674418604651,
+    "seconds_max": 11.42,
+    "tokens_mean": 6762.139534883721
+  }
+}

@@ -162,3 +162,15 @@ def test_scoring_is_the_same_for_discussed_techniques_in_every_mode():
     assert expand_variants({**record, "mode": "baseline", "raw_report": more})[0]["ids"] == ["T1021.004", "T1110.001", "T9999"]
     case = {"expected": [{"id": "T1110.001", "also_accept": ["T1110"]}], "optional": []}
     assert score_ids(["T1110", "T1110.001", "T1046"], case) == {"correct": 1, "wrong": 1, "found": 1, "expected": 1}
+
+
+def test_mapping_table_under_a_summary_heading_is_scored():
+    """Found in the full run: the model put its table under Summary, and the correct mapping scored zero."""
+    table = (
+        "| Observed Behavior | Technique ID | Evidence Quote |\n|---|---|---|\n"
+        "| Scan | T1046 | \"scanned the network for open ports\" |\n"
+    )
+    record = {"mode": "prompt_only", "text": "The attacker scanned the network for open ports.", "tool_log": []}
+    for heading, expected in (("## Summary", ["T1046"]), ("## Unmapped Behaviors", [])):
+        scored = mt.expand_variants({**record, "raw_report": f"{heading}\nText.\n\n{table}"})
+        assert scored[0]["ids"] == expected

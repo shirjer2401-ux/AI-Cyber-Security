@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 
 from mitre.attack_tools import FULL_STIX_PATH, check_report_quotes, validate_technique_id, verify_quote_in_text
 from mitre.report_validator import mapped_ids_only
-from mitre.validator import validate_response
+from mitre.validator import HEADING_REGEX, REJECTED_HEADING_REGEX, validate_response
 
 VARIANTS = ("baseline", "prompt_only", "full_agent (before validation)", "full_agent")
 
@@ -80,11 +80,28 @@ def _invented_quotes(report: str, cti_text: str, tool_log: List[Dict]) -> Dict[s
     return {"quotes": len(checks), "invented": sum(not c["found"] for c in checks)}
 
 
+def _scored_text(report: str) -> str:
+    """The report as it is scored: a mapping table counts under any heading, except a list of rejected techniques.
+
+    validate_response skips everything under "Summary", also when the model put its mapping table there.
+    """
+    lines = mapped_ids_only(report).splitlines()
+    rejected, result = False, []
+    for n, line in enumerate(lines):
+        if HEADING_REGEX.match(line):
+            rejected = bool(REJECTED_HEADING_REGEX.search(line))
+        starts_table = "|" in line and (n == 0 or "|" not in lines[n - 1])
+        if starts_table and not rejected and "technique" in line.lower():
+            result += ["## Mapped techniques", ""]
+        result.append(line)
+    return "\n".join(result)
+
+
 def expand_variants(record: Dict) -> List[Dict]:
     """full_agent is scored twice, to separate what the model wrote from what validation removed."""
     # Only techniques that the report presents as mapped count, not IDs that it lists as rejected or unmapped
     # A technique that a table row only discusses ("not T1110.003, because ...") is no mapping in any mode
-    audit = validate_response(record["text"], mapped_ids_only(record["raw_report"]), FULL_STIX_PATH)
+    audit = validate_response(record["text"], _scored_text(record["raw_report"]), FULL_STIX_PATH)
     raw_ids = audit["confirmed_techniques"]
     raw = {**record, "ids": raw_ids, "without_quote": len(audit["techniques_without_verified_quote"]), "quote_counts": _invented_quotes(record["raw_report"], record["text"], record["tool_log"])}
     if record["mode"] != "full_agent":
