@@ -1,0 +1,15 @@
+{
+  "run": "20261229-105927_gpt-oss-120b",
+  "items": [
+    {"number": 1, "case_id": "webshell", "mode": "full_agent"},
+    {"number": 2, "case_id": "missing-persistence", "mode": "full_agent"},
+    {"number": 3, "case_id": "new-admin", "mode": "prompt_only"},
+    {"number": 4, "case_id": "conflict-spread", "mode": "full_agent"},
+    {"number": 5, "case_id": "dll-sideloading", "mode": "full_agent"},
+    {"number": 6, "case_id": "kerberoasting", "mode": "full_agent"},
+    {"number": 7, "case_id": "real-domain-controller", "mode": "full_agent"},
+    {"number": 8, "case_id": "conflict-attachment", "mode": "full_agent"},
+    {"number": 9, "case_id": "ransomware", "mode": "prompt_only"},
+    {"number": 10, "case_id": "archive-exfil", "mode": "full_agent"}
+  ]
+}
